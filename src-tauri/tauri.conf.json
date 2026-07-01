@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "banglaquran-apps",
+  "productName": "Bangla Quran Audio",
   "version": "0.1.0",
-  "identifier": "com.sayed.banglaquran-apps",
+  "identifier": "abusayed.dev.BanglaQuranAudio",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,9 +13,9 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "banglaquran-apps",
-        "width": 800,
-        "height": 600
+        "title": "Bangla Quran Audio",
+        "width": 1000,
+        "height": 700
       }
     ],
     "security": {

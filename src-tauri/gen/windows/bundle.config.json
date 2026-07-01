@@ -1,0 +1,22 @@
+{
+  "publisher": "CN=8EA73F0A-0DC1-449F-A896-493A34649C49",
+  "publisherDisplayName": "abusayed.dev",
+  "capabilities": {
+    "general": [
+      "internetClient"
+    ]
+  },
+  "extensions": {
+    "shareTarget": false,
+    "fileAssociations": [],
+    "protocolHandlers": []
+  },
+  "signing": {
+    "pfx": null,
+    "pfxPassword": null
+  },
+  "resourceIndex": {
+    "enabled": false,
+    "keepConfig": false
+  }
+}

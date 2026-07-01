@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+
 
 export type RevealedPlace = 'মক্কী' | 'মাদানী';
 

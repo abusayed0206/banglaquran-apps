@@ -84,7 +84,7 @@ function saveSettings(s: PlayerState['settings']) {
 const state: PlayerState = {
   viewAyahs: [],
   playerAyahs: [],
-  currentIdx: 0,
+  playerIdx: 0,
   isPlaying: false,
   isLoading: false,
   isMuted: false,
@@ -216,7 +216,7 @@ async function init() {
   navAbout.addEventListener('click', () => { closeMainMenu(); showAbout(); });
   navAck.addEventListener('click', () => { closeMainMenu(); showAck(); });
 
-  function confirmDelete(surahId: number): Promise<boolean> {
+  function confirmDelete(): Promise<boolean> {
     return new Promise(resolve => {
       deleteModalOverlay.style.display = 'flex';
       
@@ -238,7 +238,7 @@ async function init() {
     const btnElement = btnElementId ? document.getElementById(btnElementId) : null;
     
     if (state.downloadStatuses[surahId] === 'full') {
-      const isConfirmed = await confirmDelete(surahId);
+      const isConfirmed = await confirmDelete();
       if (!isConfirmed) return;
       
       if (btnElement) {
@@ -383,7 +383,6 @@ async function showSurah(id: number) {
   currentViewSurahId = id;
   
   // Only sync the view play state to match the background player
-  setPlayState(state.isPlaying ? 'playing' : (state.isLoading ? 'loading' : 'paused'));
   screenHome.style.display = 'none';
   screenAbout.style.display = 'none';
   screenAck.style.display = 'none';
@@ -454,7 +453,7 @@ async function showSurah(id: number) {
 // ── Rendering Grid & Ayahs ──────────────────────────────
 function getStatusIcon(id: number) {
   if (state.downloadStatuses[id] === 'full') {
-    return `<button class="btn btn-icon btn-ghost" id="grid-dl-btn-${id}" style="margin-left:auto; padding:0; height:auto;" aria-label="Delete Download" title="Delete Download">
+    return `<button class="btn btn-icon btn-ghost p-1 tooltip tooltip-left dl-surah-btn" id="grid-dl-btn-${id}" data-tooltip="ডাউনলোড" aria-label="ডাউনলোড">
       <svg class="status-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
     </button>`;
   } else if (state.downloadStatuses[id] === 'downloading') {
@@ -548,7 +547,7 @@ function renderAyahs(ayahs: AyahData[]) {
   const scripts = s.multiScripts.length > 0 ? s.multiScripts : ['arabicP'];
 
   ayahList.innerHTML = '';
-  toShow.forEach((ayah, listIdx) => {
+  toShow.forEach((ayah) => {
     const isBismillah = ayah.ayah === 0;
     const realIdx = ayahs.indexOf(ayah);
 
