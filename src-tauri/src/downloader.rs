@@ -37,14 +37,12 @@ pub fn get_db_path(app: &AppHandle) -> PathBuf {
 pub fn get_data_dir(app: &AppHandle) -> PathBuf {
     let mut path = app.path().app_data_dir().unwrap();
     path.push("data");
-    fs::create_dir_all(&path).unwrap();
     path
 }
 
 pub fn get_cache_dir(app: &AppHandle) -> PathBuf {
     let mut path = app.path().app_cache_dir().unwrap();
     path.push("media_cache");
-    fs::create_dir_all(&path).unwrap();
     path
 }
 
@@ -57,6 +55,9 @@ pub fn get_local_dirs(app: AppHandle) -> HashMap<String, String> {
 }
 
 pub fn init_db(app: &AppHandle) -> SqlResult<()> {
+    fs::create_dir_all(get_data_dir(app)).unwrap_or_default();
+    fs::create_dir_all(get_cache_dir(app)).unwrap_or_default();
+    
     let db_path = get_db_path(app);
     let conn = Connection::open(db_path)?;
     conn.execute(
@@ -84,9 +85,6 @@ fn get_local_path(app: &AppHandle, use_cache: bool, lang_prefix: &str, relative_
     full_path.push(lang_prefix);
     let clean = relative_path.trim_start_matches('/');
     full_path.push(clean);
-    if let Some(parent) = full_path.parent() {
-        fs::create_dir_all(parent).unwrap_or_default();
-    }
     full_path
 }
 
@@ -130,6 +128,9 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
 
 async fn download_file(url: &str, local_path: &PathBuf) -> Result<(), String> {
     if local_path.exists() { return Ok(()); }
+    if let Some(parent) = local_path.parent() {
+        fs::create_dir_all(parent).unwrap_or_default();
+    }
     let res = GLOBAL_CLIENT.get(url).send().await.map_err(|e| e.to_string())?;
     let bytes = res.bytes().await.map_err(|e| e.to_string())?;
     tfs::write(local_path, &bytes).await.map_err(|e| e.to_string())?;
