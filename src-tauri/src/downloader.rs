@@ -85,7 +85,10 @@ pub async fn get_index(app: AppHandle) -> Result<String, String> {
     if local_path.exists() {
         return tfs::read_to_string(&local_path).await.map_err(|e| e.to_string());
     }
-    let text = reqwest::get(url).await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
+        .build().map_err(|e| e.to_string())?;
+    let text = client.get(url).send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
     tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
     Ok(text)
 }
@@ -109,7 +112,10 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
 
 async fn download_file(url: &str, local_path: &PathBuf) -> Result<(), String> {
     if local_path.exists() { return Ok(()); }
-    let res = reqwest::get(url).await.map_err(|e| e.to_string())?;
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
+        .build().map_err(|e| e.to_string())?;
+    let res = client.get(url).send().await.map_err(|e| e.to_string())?;
     let bytes = res.bytes().await.map_err(|e| e.to_string())?;
     tfs::write(local_path, &bytes).await.map_err(|e| e.to_string())?;
     Ok(())
@@ -168,7 +174,10 @@ pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> 
     let text = if local_path.exists() {
         tfs::read_to_string(&local_path).await.map_err(|e| e.to_string())?
     } else {
-        let text = reqwest::get(&url).await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
+        let client = reqwest::Client::builder()
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
+            .build().map_err(|e| e.to_string())?;
+        let text = client.get(&url).send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
         tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
         text
     };

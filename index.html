@@ -330,7 +330,10 @@
         <span class="player-ayah-label" id="player-ayah-label">-</span>
       </div>
       <div class="player-controls">
-        <button class="ctrl-btn" id="btn-prev">
+        <button class="ctrl-btn" id="btn-global-prev-surah" aria-label="আগের সূরা">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="ctrl-btn" id="btn-prev" aria-label="আগের আয়াত">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
         </button>
         <button class="ctrl-btn ctrl-play" id="btn-play">
@@ -338,8 +341,11 @@
           <svg class="icon-pause" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
           <svg class="icon-loading" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;animation:spin 0.8s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
         </button>
-        <button class="ctrl-btn" id="btn-next">
+        <button class="ctrl-btn" id="btn-next" aria-label="পরের আয়াত">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="btn-global-next-surah" aria-label="পরের সূরা">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
       <div class="player-secondary hide-mobile">

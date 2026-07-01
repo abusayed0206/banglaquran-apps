@@ -497,6 +497,6 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.3); }
   display: none !important;
 }
 
-body.has-global-player main {
-  padding-bottom: 100px;
+body.has-global-player .surah-nav {
+  margin-bottom: 120px !important;
 }
