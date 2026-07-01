@@ -361,23 +361,55 @@
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   text-decoration: none;
-  transition:
-    transform var(--duration) var(--ease),
-    box-shadow var(--duration) var(--ease),
-    border-color var(--duration) var(--ease);
-  will-change: transform;
+  background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.05);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  will-change: transform, box-shadow;
+}
+
+.surah-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(800px circle at top right, rgba(201, 162, 39, 0.08), transparent 40%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 0;
+}
+
+.surah-card > * {
+  z-index: 1;
 }
 
 .surah-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-border-gold);
-  box-shadow:
-    var(--shadow-lg),
-    var(--shadow-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(-6px);
+  border-color: rgba(201, 162, 39, 0.4);
+  box-shadow: 
+    0 20px 40px -15px rgba(0,0,0,0.5), 
+    0 0 30px rgba(201, 162, 39, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.surah-card:active { transform: translateY(-1px); }
+.surah-card:hover::before {
+  opacity: 1;
+}
+
+.surah-card:active { 
+  transform: translateY(-2px); 
+  box-shadow: 0 10px 20px -10px rgba(0,0,0,0.5);
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
 
 .surah-list .surah-card {
   border-radius: var(--radius);

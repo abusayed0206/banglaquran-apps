@@ -407,6 +407,18 @@
     </div>
   </div>
 
+  <!-- ================= DELETE CONFIRM MODAL ================= -->
+  <div class="modal-overlay" id="delete-modal-overlay" aria-hidden="true" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+    <div class="modal-content glass-strong" style="padding:2rem; border-radius:var(--radius); max-width:400px; text-align:center; box-shadow:var(--shadow-lg);">
+      <h3 class="font-bengali" style="margin-bottom:1rem; font-size:1.25rem;">ডাউনলোড মুছতে চান?</h3>
+      <p style="color:var(--color-text-muted); margin-bottom:1.5rem; font-size:0.95rem;">আপনি কি নিশ্চিত যে আপনি এই সূরার সমস্ত অফলাইন মিডিয়া মুছে ফেলতে চান?</p>
+      <div style="display:flex; gap:1rem; justify-content:center;">
+        <button class="btn" id="btn-cancel-delete" style="background:var(--color-surface); color:var(--color-text);">বাতিল</button>
+        <button class="btn" id="btn-confirm-delete" style="background:var(--color-error); color:white; border-color:var(--color-error);">মুছে ফেলুন</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -239,6 +239,7 @@ dependencies = [
 name = "banglaquran-apps"
 version = "0.1.0"
 dependencies = [
+ "once_cell",
  "reqwest",
  "rusqlite",
  "serde",
