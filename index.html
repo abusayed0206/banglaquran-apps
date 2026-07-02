@@ -45,6 +45,11 @@
           </svg>
         </button>
 
+        <!-- Language Toggle -->
+        <button class="btn btn-ghost lang-toggle" id="lang-toggle" aria-label="Language Toggle" style="padding: 0 12px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <span class="font-ui" id="lang-indicator" style="font-size: 0.95rem; font-weight: bold; letter-spacing: 0.5px;">EN</span>
+        </button>
+
         <!-- Theme Toggle -->
         <button class="btn btn-icon btn-ghost theme-toggle" id="theme-toggle" aria-label="থিম পরিবর্তন করুন">
           <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -118,7 +123,7 @@
               <button class="filter-btn" data-filter="মাদানী">মাদানী</button>
             </div>
           </div>
-          <div class="results-meta"><span id="results-count">১১৪</span> টি সূরা</div>
+          <div class="results-meta"><span id="results-count">১১৪</span> <span id="lbl-surah-count">টি সূরা</span></div>
           
           <div class="surah-grid" id="surah-grid">
             <!-- Populated by main.ts -->
@@ -200,19 +205,19 @@
     <div id="screen-about" class="screen" style="display: none; padding-top: calc(var(--header-h) + var(--space-6));">
       <div class="container page-container" style="max-width: 600px; margin: 0 auto;">
         <div class="page-header" style="text-align: center; margin-bottom: var(--space-8);">
-          <h1 class="page-title font-bengali" style="font-size: 2.5rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">সম্পর্কে</h1>
-          <p class="page-subtitle" style="font-size: 1.1rem; color: var(--color-text-muted);">About the Developer</p>
+          <h1 class="page-title font-bengali" id="about-title" style="font-size: 2.5rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">সম্পর্কে</h1>
+          <p class="page-subtitle" id="about-subtitle" style="font-size: 1.1rem; color: var(--color-text-muted);">About the Developer</p>
         </div>
 
         <div class="content-box glass" style="padding: var(--space-8); border-radius: var(--radius-xl);">
           <div class="dev-profile" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
             <div class="dev-avatar" style="width: 100px; height: 100px; border-radius: 50%; background: rgba(201, 162, 39, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-4); border: 2px solid var(--color-gold); overflow: hidden; box-shadow: var(--shadow-glow);">
-              <img src="https://sayed.page/images/sayed.avif" alt="Sayed" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23c9a227\' stroke-width=\'2\'><path d=\'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\'/><circle cx=\'12\' cy=\'7\' r=\'4\'/></svg>'">
+              <img src="/images/sayed.avif" alt="Sayed" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23c9a227\' stroke-width=\'2\'><path d=\'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\'/><circle cx=\'12\' cy=\'7\' r=\'4\'/></svg>'">
             </div>
             <h2 class="dev-name" style="font-size: 1.8rem; font-weight: 700; color: var(--color-text);">Sayed</h2>
             <p class="dev-title" style="font-size: 1rem; color: var(--color-gold); margin-bottom: var(--space-6);">Civil Engineer & Software Developer</p>
 
-            <p class="dev-bio font-bengali" style="font-size: 1.1rem; line-height: 1.8; color: var(--color-text-dimmed); margin-bottom: var(--space-8); max-width: 90%;">
+            <p class="dev-bio font-bengali" id="dev-bio" style="font-size: 1.1rem; line-height: 1.8; color: var(--color-text-dimmed); margin-bottom: var(--space-8); max-width: 90%;">
               এই অ্যাপ্লিকেশনটি তৈরি করেছেন <strong style="color: var(--color-text);">সাঈদ (Sayed)</strong>।
               তিনি পেশায় একজন সিভিল ইঞ্জিনিয়ারিং গ্র্যাজুয়েট (CUET) এবং একইসাথে
               প্রোগ্রামিং ও সফটওয়্যার ডেভেলপমেন্টের প্রতি গভীরভাবে আগ্রহী।
@@ -253,43 +258,35 @@
     <div id="screen-ack" class="screen" style="display: none; padding-top: calc(var(--header-h) + var(--space-6));">
       <div class="container page-container">
         <div class="page-header" style="text-align: center; margin-bottom: var(--space-8);">
-          <h1 class="page-title font-bengali" style="font-size: 2rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">স্বীকৃতি</h1>
-          <p class="page-subtitle" style="font-size: 1rem; color: var(--color-text-muted);">Acknowledgments</p>
+          <h1 class="page-title font-bengali" id="ack-title" style="font-size: 2rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">স্বীকৃতি</h1>
+          <p class="page-subtitle" id="ack-subtitle" style="font-size: 1rem; color: var(--color-text-muted);">Acknowledgments</p>
         </div>
 
         <div class="content-box glass" style="padding: var(--space-8); border-radius: var(--radius-xl);">
-          <p class="font-bengali" style="margin-bottom: var(--space-6); font-size: 1.1rem; line-height: 1.6;">
+          <p class="font-bengali" id="ack-intro" style="margin-bottom: var(--space-6); font-size: 1.1rem; line-height: 1.6;">
             এই প্রজেক্টটি ডেভেলপ করার সময় বিভিন্ন ওপেন-সোর্স প্রজেক্ট, ফ্রি এপিআই এবং সেবার সাহায্য নেওয়া হয়েছে। আমরা তাদের কাছে কৃতজ্ঞ।
           </p>
 
           <div class="ack-grid" style="display: grid; gap: var(--space-6);">
             
             <div class="ack-card glass" style="border-left: 3px solid var(--color-gold); padding: var(--space-5); border-radius: var(--radius-md); text-align: left;">
-              <h3 class="ack-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Quran.gov.bd</h3>
-              <p class="ack-desc font-bengali" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">
-                এই ওয়েবসাইটের সমস্ত কুরআনের আরবি আয়াত, বাংলা উচ্চারণ এবং বাংলা অনুবাদ <strong>Islamic Foundation Bangladesh</strong> কর্তৃক প্রকাশিত এবং <strong>Quran.gov.bd</strong> থেকে সংগৃহীত।
-              </p>
+              <h3 class="ack-title" id="ack-quran-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Quran.gov.bd</h3>
+              <p class="ack-desc font-bengali" id="ack-quran-desc" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">...</p>
             </div>
 
             <div class="ack-card glass" style="border-left: 3px solid var(--color-gold); padding: var(--space-5); border-radius: var(--radius-md); text-align: left;">
-              <h3 class="ack-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Cloudflare</h3>
-              <p class="ack-desc font-bengali" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">
-                ওয়েবসাইটের ক্যাশিং এবং সিকিউরিটির জন্য <strong>Cloudflare</strong> এর সার্ভিস ব্যবহার করা হয়েছে। এটি ওয়েবসাইটটিকে দ্রুত এবং নিরাপদ রাখতে সাহায্য করছে।
-              </p>
+              <h3 class="ack-title" id="ack-cf-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Cloudflare</h3>
+              <p class="ack-desc font-bengali" id="ack-cf-desc" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">...</p>
             </div>
 
             <div class="ack-card glass" style="border-left: 3px solid var(--color-gold); padding: var(--space-5); border-radius: var(--radius-md); text-align: left;">
-              <h3 class="ack-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Tauri & Vite</h3>
-              <p class="ack-desc font-bengali" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">
-                ডেস্কটপ অ্যাপ্লিকেশনটির ফ্রন্টএন্ড <strong>Vite</strong> এবং ব্যাকএন্ড <strong>Tauri (Rust)</strong> ফ্রেমওয়ার্ক ব্যবহার করে তৈরি করা হয়েছে, যা চমৎকার পারফরম্যান্স নিশ্চিত করে।
-              </p>
+              <h3 class="ack-title" id="ack-tauri-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Tauri & Vite</h3>
+              <p class="ack-desc font-bengali" id="ack-tauri-desc" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">...</p>
             </div>
 
             <div class="ack-card glass" style="border-left: 3px solid var(--color-gold); padding: var(--space-5); border-radius: var(--radius-md); text-align: left;">
-              <h3 class="ack-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Lucide Icons</h3>
-              <p class="ack-desc font-bengali" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">
-                অ্যাপ্লিকেশনের বিভিন্ন আইকনের জন্য <strong>Lucide</strong> আইকন সেট ব্যবহার করা হয়েছে।
-              </p>
+              <h3 class="ack-title" id="ack-lucide-title" style="font-size: 1.1rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-2);">Lucide Icons</h3>
+              <p class="ack-desc font-bengali" id="ack-lucide-desc" style="font-size: 0.95rem; color: var(--color-text-dimmed); line-height: 1.6;">...</p>
             </div>
 
           </div>
@@ -315,11 +312,11 @@
         <h3 class="setting-label">প্রদর্শন ভাষা</h3>
         <p class="setting-hint">এক বা একাধিক ভাষা নির্বাচন করুন</p>
         <div class="multi-options" id="multi-options">
-          <label class="check-chip"><input type="checkbox" data-multi="arabicP" checked /> আরবি</label>
-          <label class="check-chip"><input type="checkbox" data-multi="bengaliP" checked /> বাংলা উচ্চারণ</label>
-          <label class="check-chip"><input type="checkbox" data-multi="bengaliT" /> বাংলা অনুবাদ</label>
-          <label class="check-chip"><input type="checkbox" data-multi="englishP" /> English Pronunc.</label>
-          <label class="check-chip"><input type="checkbox" data-multi="englishT" /> English Translation</label>
+          <label class="check-chip"><input type="checkbox" data-multi="arabicP" checked /> <span class="setting-text">আরবি</span></label>
+          <label class="check-chip"><input type="checkbox" data-multi="bengaliP" checked /> <span class="setting-text">বাংলা উচ্চারণ</span></label>
+          <label class="check-chip"><input type="checkbox" data-multi="bengaliT" /> <span class="setting-text">বাংলা অনুবাদ</span></label>
+          <label class="check-chip"><input type="checkbox" data-multi="englishP" /> <span class="setting-text">English Pronunc.</span></label>
+          <label class="check-chip"><input type="checkbox" data-multi="englishT" /> <span class="setting-text">English Translation</span></label>
         </div>
       </div>
 
@@ -328,13 +325,13 @@
         <h3 class="setting-label">অডিও ভাষা</h3>
         <div class="setting-options audio-options" role="group">
           <label class="option-chip active" data-audio="arabic">
-            <input type="radio" name="audioLang" value="arabic" checked /> আরবি
+            <input type="radio" name="audioLang" value="arabic" checked /> <span class="setting-text">আরবি</span>
           </label>
           <label class="option-chip" data-audio="bengali">
-            <input type="radio" name="audioLang" value="bengali" /> বাংলা
+            <input type="radio" name="audioLang" value="bengali" /> <span class="setting-text">বাংলা</span>
           </label>
           <label class="option-chip" data-audio="english">
-            <input type="radio" name="audioLang" value="english" /> English
+            <input type="radio" name="audioLang" value="english" /> <span class="setting-text">English</span>
           </label>
         </div>
       </div>
@@ -370,11 +367,21 @@
       <div class="setting-group">
         <h3 class="setting-label">প্রতিটি আয়াত পুনরাবৃত্তি</h3>
         <div class="setting-options">
-          <label class="option-chip active" data-repeat="1"><input type="radio" name="repeat" value="1" checked /> ১×</label>
-          <label class="option-chip" data-repeat="2"><input type="radio" name="repeat" value="2" /> ২×</label>
-          <label class="option-chip" data-repeat="3"><input type="radio" name="repeat" value="3" /> ৩×</label>
-          <label class="option-chip" data-repeat="5"><input type="radio" name="repeat" value="5" /> ৫×</label>
-          <label class="option-chip" data-repeat="0"><input type="radio" name="repeat" value="0" /> অসীম</label>
+          <label class="option-chip active" data-repeat="1">
+            <input type="radio" name="repeat" value="1" checked /> <span class="setting-text">১×</span>
+          </label>
+          <label class="option-chip" data-repeat="2">
+            <input type="radio" name="repeat" value="2" /> <span class="setting-text"><span class="setting-text">২×</span></span>
+          </label>
+          <label class="option-chip" data-repeat="3">
+            <input type="radio" name="repeat" value="3" /> <span class="setting-text"><span class="setting-text">৩×</span></span>
+          </label>
+          <label class="option-chip" data-repeat="5">
+            <input type="radio" name="repeat" value="5" /> <span class="setting-text"><span class="setting-text">৫×</span></span>
+          </label>
+          <label class="option-chip" data-repeat="0">
+            <input type="radio" name="repeat" value="0" /> <span class="setting-text"><span class="setting-text">অসীম</span></span>
+          </label>
         </div>
       </div>
 

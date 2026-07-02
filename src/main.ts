@@ -1,21 +1,25 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { SURAHS, toBengali } from "./data/surahs";
+import { SURAHS } from "./data/surahs";
 import "./styles.css";
+import { applyTranslations } from "./translate";
+import { formatNumber, getStr, AppLanguage } from "./i18n";
 
 // ── Constants ────────────────────────────────────────────────────────────
+
+function getScriptLabel(sc: string, lang: AppLanguage): string {
+  if (sc === 'bengaliP') return getStr('bengaliPronunciation', lang);
+  if (sc === 'bengaliT') return getStr('bengaliTranslation', lang);
+  if (sc === 'arabicP') return getStr('arabic', lang);
+  if (sc === 'arabicT') return getStr('arabicT', lang);
+  if (sc === 'englishP') return getStr('englishPronunciation', lang);
+  if (sc === 'englishT') return getStr('englishTranslation', lang);
+  return sc;
+}
 const BASE_BN = 'https://quranapibn.sayed.app';
 const BASE_EN = 'https://quranapien.sayed.app';
 const BASE_AR = 'https://quranapiar.sayed.app';
 
-const SCRIPT_LABELS: Record<string, string> = {
-  bengaliP: 'বাংলা উচ্চারণ',
-  bengaliT: 'বাংলা অনুবাদ',
-  arabicP:  'আরবি',
-  arabicT:  'আরবি (অনুবাদ সহ)',
-  englishP: 'English Pronunciation',
-  englishT: 'English Translation',
-};
 
 interface AyahData {
   surah: number;
@@ -52,6 +56,7 @@ interface PlayerState {
     showBismillah: boolean;
     theme:        string;
     audioLang:    string;
+    appLang:      AppLanguage;
   };
   repeatCount: number;
   downloadStatuses: Record<number, string>;
@@ -67,6 +72,7 @@ function defaultSettings() {
     showBismillah: true,
     theme: 'dark',
     audioLang: 'arabic',
+    appLang: 'bn',
   };
 }
 
@@ -111,6 +117,7 @@ const topbarCenter = $('topbar-center');
 const btnGoHome = $('btn-go-home');
 const btnDownloadAll = $('topbar-download') as HTMLButtonElement;
 const themeBtn = $('theme-toggle');
+const langBtn = $('lang-toggle');
 const mainMenuTrigger = $('main-menu-trigger');
 const mainMenuPanel = $('main-menu-panel');
 const mainMenuOverlay = $('main-menu-overlay');
@@ -195,7 +202,9 @@ const bismillahToggle = $('bismillah-toggle') as HTMLInputElement;
 
 // ── Setup & Init ──────────────────────────────
 async function init() {
+  applyTranslations(state.settings.appLang);
   setupThemeToggle();
+  setupLangToggle();
   setupSettingsUI();
   setupFilters();
   setupMainMenu();
@@ -289,7 +298,7 @@ async function init() {
       state.downloadStatuses[surahId] = 'full';
       renderGrid(SURAHS);
       if (surahId === currentViewSurahId) {
-        downloadProgressText.textContent = "ডাউনলোড সম্পূর্ণ হয়েছে! অফলাইনে চলবে।";
+        downloadProgressText.textContent = getStr("downloadComplete", state.settings.appLang);
         btnDownloadAll.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
       }
     } catch (e: any) {
@@ -321,7 +330,18 @@ async function init() {
   });
 }
 
-// ── App Navigation ──────────────────────────────
+function setupLangToggle() {
+  langBtn.addEventListener("click", () => {
+    state.settings.appLang = state.settings.appLang === 'en' ? 'bn' : 'en';
+    saveSettings(state.settings);
+    applyTranslations(state.settings.appLang);
+    renderGrid(SURAHS);
+    if (currentViewSurahId) { updateSurahMetaText(currentViewSurahId); updateAyahsText(); }
+    if (state.playerAyahs.length > 0) updatePlayerInfo();
+  });
+}
+
+// ── Search & Filter ──────────────────────────────
 function showHome() {
   screenSurah.style.display = 'none';
   screenAbout.style.display = 'none';
@@ -329,7 +349,7 @@ function showHome() {
   screenHome.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   topbarCenter.style.display = 'none';
-  topbarTitle.textContent = "আল কুরআন";
+  topbarTitle.textContent = getStr("appTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
   if (currentPlayerSurahId) {
@@ -347,8 +367,8 @@ function showAbout() {
   screenAck.style.display = 'none';
   screenAbout.style.display = 'block';
   btnDownloadAll.style.display = 'none';
-  topbarCenter.style.display = 'none';
-  topbarTitle.textContent = "সম্পর্কে";
+  topbarCenter.style.display = 'flex';
+  topbarTitle.textContent = getStr("aboutTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
   if (currentPlayerSurahId) {
@@ -366,8 +386,8 @@ function showAck() {
   screenAbout.style.display = 'none';
   screenAck.style.display = 'block';
   btnDownloadAll.style.display = 'none';
-  topbarCenter.style.display = 'none';
-  topbarTitle.textContent = "স্বীকৃতি";
+  topbarCenter.style.display = 'flex';
+  topbarTitle.textContent = getStr("ackTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
   if (currentPlayerSurahId) {
@@ -395,10 +415,11 @@ async function showSurah(id: number) {
   
   const surahMeta = SURAHS.find(s => s.id === id);
   if (surahMeta) {
-    topbarTitle.textContent = `সূরা ${surahMeta.bengali}`;
+    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : `সূরা ${surahMeta.bengali}`;
     detailArabic.textContent = surahMeta.arabic;
-    detailBengali.textContent = surahMeta.bengali;
-    detailMeta.textContent = `সূরা নং ${toBengali(id)} • ${surahMeta.place} • ${toBengali(surahMeta.ayahCount)} আয়াত`;
+    detailBengali.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
+    const placeStr = surahMeta.place === "মক্কী" ? getStr("makki", state.settings.appLang) : getStr("madani", state.settings.appLang);
+    detailMeta.textContent = `${getStr("surahNoLabel", state.settings.appLang)} ${formatNumber(id, state.settings.appLang)} • ${placeStr} • ${formatNumber(surahMeta.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}`;
   }
   
   if (state.downloadStatuses[id] === 'full') {
@@ -411,14 +432,14 @@ async function showSurah(id: number) {
   if (id > 1) {
     btnPrevSurah.style.visibility = 'visible';
     const prev = SURAHS.find(s => s.id === id - 1)!;
-    prevSurahName.textContent = prev.bengali;
+    prevSurahName.textContent = state.settings.appLang === "en" ? prev.english : prev.bengali;
     btnPrevSurah.onclick = (e) => { e.preventDefault(); showSurah(id - 1); };
   } else { btnPrevSurah.style.visibility = 'hidden'; }
   
   if (id < 114) {
     btnNextSurah.style.visibility = 'visible';
     const next = SURAHS.find(s => s.id === id + 1)!;
-    nextSurahName.textContent = next.bengali;
+    nextSurahName.textContent = state.settings.appLang === "en" ? next.english : next.bengali;
     btnNextSurah.onclick = (e) => { e.preventDefault(); showSurah(id + 1); };
   } else { btnNextSurah.style.visibility = 'hidden'; }
 
@@ -445,24 +466,81 @@ async function showSurah(id: number) {
   } catch (e: any) {
     loadingState.hidden = true;
     errorState.hidden = false;
-    errorMsg.textContent = `ডেটা লোড হয়নি: ${e}`;
+    errorMsg.textContent = `${getStr("dataLoadFailed", state.settings.appLang)}: ${e}`;
     retryBtn.onclick = () => showSurah(id);
   }
+}
+
+
+function updateSurahMetaText(id: number) {
+  const surahMeta = SURAHS.find(s => s.id === id);
+  if (surahMeta) {
+    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : `সূরা ${surahMeta.bengali}`;
+    detailBengali.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
+    const placeStr = surahMeta.place === "মক্কী" ? getStr("makki", state.settings.appLang) : getStr("madani", state.settings.appLang);
+    detailMeta.textContent = `${getStr("surahNoLabel", state.settings.appLang)} ${formatNumber(id, state.settings.appLang)} • ${placeStr} • ${formatNumber(surahMeta.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}`;
+  }
+  const prevSurahName = document.getElementById('prev-surah-name')!;
+  const nextSurahName = document.getElementById('next-surah-name')!;
+  if (id > 1) {
+    const prev = SURAHS.find(s => s.id === id - 1)!;
+    prevSurahName.textContent = state.settings.appLang === "en" ? prev.english : prev.bengali;
+  }
+  if (id < 114) {
+    const next = SURAHS.find(s => s.id === id + 1)!;
+    nextSurahName.textContent = state.settings.appLang === "en" ? next.english : next.bengali;
+  }
+}
+
+
+function updateAyahsText() {
+  const badges = document.querySelectorAll('.ayah-num-badge');
+  badges.forEach(badge => {
+    const article = badge.closest('.ayah-card');
+    if (article) {
+      const idStr = article.getAttribute('id');
+      if (idStr) {
+        const num = parseInt(idStr.replace('ayah-', ''));
+        badge.textContent = formatNumber(num, state.settings.appLang);
+      }
+    }
+  });
+  const labels = document.querySelectorAll('.img-label');
+  labels.forEach(lbl => {
+    const wrap = lbl.closest('.ayah-img-wrap');
+    if (wrap) {
+      const sc = wrap.getAttribute('data-script');
+      if (sc) lbl.textContent = getScriptLabel(sc, state.settings.appLang);
+    }
+  });
+  const imgs = document.querySelectorAll('.ayah-img');
+  imgs.forEach(img => {
+    const article = img.closest('.ayah-card');
+    if (article) {
+      const idStr = article.getAttribute('id');
+      if (idStr) {
+        const num = parseInt(idStr.replace('ayah-', ''));
+        if (num !== 0) {
+            img.setAttribute('alt', `${getStr("ayahLabel", state.settings.appLang)} ${formatNumber(num, state.settings.appLang)}`);
+        }
+      }
+    }
+  });
 }
 
 // ── Rendering Grid & Ayahs ──────────────────────────────
 function getStatusIcon(id: number) {
   if (state.downloadStatuses[id] === 'full') {
-    return `<button class="btn btn-icon btn-ghost p-1 tooltip tooltip-left dl-surah-btn" id="grid-dl-btn-${id}" data-tooltip="ডাউনলোড" aria-label="ডাউনলোড">
-      <svg class="status-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+    return `<button class="btn btn-ghost tooltip tooltip-left dl-surah-btn" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px;" data-tooltip="${getStr('downloadTooltip', state.settings.appLang)}" aria-label="${getStr('downloadTooltip', state.settings.appLang)}">
+      <svg class="status-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
     </button>`;
   } else if (state.downloadStatuses[id] === 'downloading') {
-    return `<button class="btn btn-icon btn-ghost" id="grid-dl-btn-${id}" style="margin-left:auto; padding:0; height:auto; color: var(--color-gold);" aria-label="Downloading..." title="Downloading...">
-      <svg class="status-icon animate-spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+    return `<button class="btn btn-ghost" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px; margin-left:auto; color: var(--color-gold);" aria-label="${getStr('downloadingTooltip', state.settings.appLang)}" title="${getStr('downloadingTooltip', state.settings.appLang)}">
+      <svg class="status-icon animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
     </button>`;
   }
-  return `<button class="btn btn-icon btn-ghost" id="grid-dl-btn-${id}" style="margin-left:auto; padding:0; height:auto; opacity: 0.5;" aria-label="Download Surah" title="Download Surah">
-    <svg class="status-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+  return `<button class="btn btn-ghost" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px; margin-left:auto; opacity: 0.5;" aria-label="${getStr('downloadSurahTooltip', state.settings.appLang)}" title="${getStr('downloadSurahTooltip', state.settings.appLang)}">
+    <svg class="status-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
   </button>`;
 }
 
@@ -475,15 +553,15 @@ function renderGrid(surahs: typeof SURAHS) {
     a.innerHTML = `
       <div class="card-number">
         <div class="num-ring" aria-hidden="true"></div>
-        <span class="num-text font-bengali" style="font-size: 1.1rem; font-weight: bold; color: var(--color-gold);">${toBengali(surah.id)}</span>
+        <span class="num-text font-bengali" style="font-size: 1.1rem; font-weight: bold; color: var(--color-gold);">${formatNumber(surah.id, state.settings.appLang)}</span>
       </div>
       <div class="card-info" style="flex:1;">
         <div class="card-names" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
           <div style="display:flex; flex-direction: column;">
-            <span class="card-bengali font-bengali" style="font-size: 1.25rem; font-weight: bold;">${surah.bengali}</span>
+            <span class="card-bengali font-bengali" style="font-size: 1.25rem; font-weight: bold;">${state.settings.appLang === 'en' ? surah.english : surah.bengali}</span>
             <span class="card-meta" style="font-size: 0.85rem; color: var(--color-text-muted); display:flex; gap: 0.5rem; margin-top: 2px;">
-              <span class="badge ${surah.place === 'মক্কী' ? 'badge-gold' : 'badge-green'}" style="padding: 2px 6px; font-size: 0.75rem;">${surah.place}</span>
-              ${toBengali(surah.ayahCount)} আয়াত
+              <span class="badge ${surah.place === 'মক্কী' ? 'badge-gold' : 'badge-green'}" style="padding: 2px 6px; font-size: 0.75rem;">${surah.place === 'মক্কী' ? getStr('makki', state.settings.appLang) : getStr('madani', state.settings.appLang)}</span>
+              ${formatNumber(surah.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}
             </span>
           </div>
           <span class="card-arabic" lang="ar" dir="rtl" style="font-family: 'Amiri', serif; font-size: 1.8rem; color: var(--color-text); opacity: 0.8; margin-right: 0.5rem;">${surah.arabic}</span>
@@ -508,7 +586,7 @@ function renderGrid(surahs: typeof SURAHS) {
       });
     }
   });
-  resultsCount.textContent = toBengali(surahs.length);
+  resultsCount.textContent = formatNumber(surahs.length, state.settings.appLang);
 }
 
 // ── Render ────────────────────────────────────────────────────────────────
@@ -557,17 +635,17 @@ function renderAyahs(ayahs: AyahData[]) {
     
     const numBadge = isBismillah
       ? `<div></div>`
-      : `<div class="ayah-num-badge font-bengali">${toBengali(ayah.ayah)}</div>`;
+      : `<div class="ayah-num-badge font-bengali">${formatNumber(ayah.ayah, state.settings.appLang)}</div>`;
 
     const imagesHtml = scripts.map(sc => `
       <div class="ayah-img-wrap" data-script="${sc}">
-        <div class="img-label">${SCRIPT_LABELS[sc] || sc}</div>
+        <div class="img-label">${getScriptLabel(sc, state.settings.appLang)}</div>
         <div class="img-container">
           <div class="skeleton img-skeleton"></div>
           <img
             class="ayah-img"
             data-src="${imageUrl(ayah, sc)}"
-            alt="${isBismillah ? 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ' : `আয়াত ${toBengali(ayah.ayah)}, ${SCRIPT_LABELS[sc] || sc}`}"
+            alt="${isBismillah ? 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ' : `${getStr("ayahLabel", state.settings.appLang)} ${formatNumber(ayah.ayah, state.settings.appLang)}`}"
             loading="lazy"
             decoding="async"
           />
@@ -809,8 +887,8 @@ function updatePlayerInfo() {
   if (state.playerAyahs.length === 0) return;
   const ayah = state.playerAyahs[state.playerIdx];
   if (!ayah) return;
-  const ayahLabel = ayah.ayah === 0 ? 'বিসমিল্লাহ' : `আয়াত ${toBengali(ayah.ayah)} / ${toBengali(state.playerAyahs.length - 1)}`;
-  const surahNum = currentPlayerSurahId ? toBengali(currentPlayerSurahId) : '-';
+  const ayahLabel = ayah.ayah === 0 ? 'বিসমিল্লাহ' : `${getStr('ayahLabel', state.settings.appLang)} ${formatNumber(ayah.ayah, state.settings.appLang)} / ${formatNumber(state.playerAyahs.length - 1, state.settings.appLang)}`;
+  const surahNum = currentPlayerSurahId ? formatNumber(currentPlayerSurahId, state.settings.appLang) : '-';
   const surahMeta = SURAHS.find(s => s.id === currentPlayerSurahId);
   const surahName = surahMeta ? surahMeta.bengali : '-';
 
@@ -1043,10 +1121,10 @@ function setupSurahListMenu() {
       a.href = "#";
       a.className = `surah-menu-item ${currentViewSurahId === surah.id ? 'active' : ''}`;
       a.innerHTML = `
-        <div class="surah-menu-num">${toBengali(surah.id)}</div>
+        <div class="surah-menu-num">${formatNumber(surah.id, state.settings.appLang)}</div>
         <div class="surah-menu-info">
           <div class="surah-menu-name">${surah.bengali}</div>
-          <div class="surah-menu-meta">${surah.place} • ${toBengali(surah.ayahCount)} আয়াত</div>
+          <div class="surah-menu-meta">${surah.place === "মক্কী" ? getStr("makki", state.settings.appLang) : getStr("madani", state.settings.appLang)} • ${formatNumber(surah.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}</div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
           <div class="surah-menu-arabic" lang="ar" dir="rtl">${surah.arabic}</div>
@@ -1174,7 +1252,7 @@ function setupFilters() {
     const query = searchInput.value.toLowerCase();
     const filtered = SURAHS.filter(s => {
       const matchFilter = currentFilter === 'all' || s.place === currentFilter;
-      const matchQuery = !query || s.bengali.includes(query) || s.english.toLowerCase().includes(query) || s.id.toString() === query || toBengali(s.id).includes(query);
+      const matchQuery = !query || s.bengali.includes(query) || s.english.toLowerCase().includes(query) || s.id.toString() === query || formatNumber(s.id, state.settings.appLang).includes(query);
       return matchFilter && matchQuery;
     });
     renderGrid(filtered);
