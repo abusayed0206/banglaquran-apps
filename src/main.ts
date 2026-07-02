@@ -462,6 +462,17 @@ async function showSurah(id: number) {
       state.playerAyahs = state.viewAyahs;
       const startIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
       if (startIdx < state.playerAyahs.length) playAyah(startIdx);
+    } else if (!state.isPlaying) {
+      currentPlayerSurahId = currentViewSurahId;
+      state.playerAyahs = state.viewAyahs;
+      state.playerIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
+      const startAyah = state.playerAyahs[state.playerIdx];
+      if (startAyah) {
+        audio.src = audioUrl(startAyah);
+        audio.load();
+      }
+      updatePlayerInfo();
+      setPlayState('paused');
     }
   } catch (e: any) {
     loadingState.hidden = true;
