@@ -43,11 +43,20 @@ extensions.configure<ApplicationExtension> {
             keyPassword = uploadKeyPassword.get()
         }
     }
+    // Share one debug key between local and CI builds so an APK from a hosted
+    // run installs over a locally built one without uninstalling the app.
+    signingConfigs.create("debugStable") {
+        storeFile = rootProject.file("keystore/debug.keystore")
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debugStable")
         }
         getByName("release") {
             signingConfigs.findByName("playUpload")?.let { signingConfig = it }

@@ -243,7 +243,11 @@ async function init() {
   // Back to home
   topbarTitle.style.cursor = 'pointer';
   topbarTitle.addEventListener('click', showHome);
-  navBack.addEventListener('click', showHome);
+  navBack.addEventListener('click', () => {
+    if (history.state?.page && history.state.page !== 'home') history.back();
+    else showHome();
+  });
+  setupRouteHistory();
   navHomeSidebar.addEventListener('click', () => { closeMainMenu(); showHome(); });
   navAbout.addEventListener('click', () => { closeMainMenu(); showAbout(); });
   navAck.addEventListener('click', () => { closeMainMenu(); showAck(); });
@@ -379,6 +383,36 @@ function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
   mainMenuTrigger.hidden = page !== 'home';
 }
 
+let suppressRoute = false;
+
+function syncRoute(page: 'home' | 'surah' | 'about' | 'ack', id?: number) {
+  if (suppressRoute) return;
+  const current = history.state as { page?: string; id?: number } | null;
+  if (current?.page === page && current?.id === id) return;
+  const hash = page === 'home' ? '#/' : page === 'surah' ? `#/surah/${id}` : `#/${page}`;
+  history.pushState({ page, id }, '', hash);
+}
+
+// Keeps the Android back gesture, the in-app back arrow and the web history
+// on the same route model.
+function setupRouteHistory() {
+  history.replaceState({ page: 'home' }, '', location.hash && location.hash !== '#' ? location.hash : '#/');
+  window.addEventListener('popstate', (event) => {
+    closeMainMenu();
+    closeSettings();
+    if (playerExpanded.classList.contains('open')) {
+      setPanelOpen(playerExpanded, false, expandBtn, expandedClose);
+    }
+    const route = (event.state ?? { page: 'home' }) as { page: string; id?: number };
+    suppressRoute = true;
+    if (route.page === 'surah' && route.id) void showSurah(route.id);
+    else if (route.page === 'about') showAbout();
+    else if (route.page === 'ack') showAck();
+    else showHome();
+    suppressRoute = false;
+  });
+}
+
 function showHome() {
   viewRequest++;
   screenSurah.style.display = 'none';
@@ -387,6 +421,7 @@ function showHome() {
   screenHome.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('home');
+  syncRoute('home');
   topbarTitle.textContent = getStr("appTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -407,6 +442,7 @@ function showAbout() {
   screenAbout.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('about');
+  syncRoute('about');
   topbarTitle.textContent = getStr("aboutTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -427,6 +463,7 @@ function showAck() {
   screenAck.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('ack');
+  syncRoute('ack');
   topbarTitle.textContent = getStr("ackTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -450,6 +487,7 @@ async function showSurah(id: number, autoplay = false) {
   screenSurah.style.display = 'block';
   btnDownloadAll.style.display = 'inline-flex';
   setPage('surah');
+  syncRoute('surah', id);
   window.scrollTo(0, 0);
   audioPlayer.hidden = false;
   document.body.classList.add('has-global-player');
@@ -671,13 +709,16 @@ function renderGrid(surahs: typeof SURAHS) {
 }
 
 let gridPlayRequest = 0;
+let gridPendingSurahId: number | null = null;
 
 async function playSurahFromGrid(id: number) {
   if (currentPlayerSurahId === id && (state.isPlaying || state.isLoading)) {
     togglePlay();
     return;
   }
+  if (gridPendingSurahId === id) return;
   const request = ++gridPlayRequest;
+  gridPendingSurahId = id;
   setPlayState('loading');
   try {
     const data: any = JSON.parse(await invoke("get_surah", { surahId: id }));
@@ -697,6 +738,11 @@ async function playSurahFromGrid(id: number) {
     console.error('Could not start surah playback from the list', e);
     state.isLoading = false;
     setPlayState('paused');
+  } finally {
+    if (request === gridPlayRequest) {
+      gridPendingSurahId = null;
+      updateGridPlaybackState();
+    }
   }
 }
 
@@ -707,12 +753,12 @@ function updateGridPlaybackState() {
   buttons.forEach(btn => {
     const id = Number(btn.dataset.surah);
     const isCurrent = currentPlayerSurahId === id;
-    const playing = isCurrent && active;
+    const isPending = gridPendingSurahId === id;
+    const playing = isCurrent && active && !isPending;
     btn.classList.toggle('is-active', playing);
-    (btn.querySelector('.icon-play') as HTMLElement).style.display = playing ? 'none' : 'block';
+    (btn.querySelector('.icon-play') as HTMLElement).style.display = playing || isPending ? 'none' : 'block';
     (btn.querySelector('.icon-pause') as HTMLElement).style.display = playing ? 'block' : 'none';
-    (btn.querySelector('.icon-loading') as HTMLElement).style.display = isCurrent && state.isLoading ? 'block' : 'none';
-    if (isCurrent && state.isLoading) (btn.querySelector('.icon-pause') as HTMLElement).style.display = 'none';
+    (btn.querySelector('.icon-loading') as HTMLElement).style.display = isPending || (isCurrent && state.isLoading) ? 'block' : 'none';
     const card = btn.closest('.surah-card');
     if (card) card.classList.toggle('is-playing', playing);
     const label = isCurrent

@@ -136,18 +136,18 @@
            <span id="download-progress-text">ডাউনলোড শুরু হচ্ছে...</span>
         </div>
 
-        <div class="surah-header glass-strong" style="padding: var(--space-6); border-radius: var(--radius-xl); text-align: center; margin-bottom: var(--space-8); display:flex; flex-direction: column; align-items: center; gap: 0.5rem;">
-          <h1 id="detail-arabic" class="font-arabic" style="font-size: clamp(2rem, 5vw, 3rem); color: var(--color-gold);"></h1>
-          <h2 id="detail-bengali" class="font-bengali" style="font-size: 1.5rem;"></h2>
-          <p id="detail-meta" style="color: var(--color-text-muted); font-size: 0.9rem;"></p>
-          <div style="display: flex; gap: var(--space-4); margin-top: 1rem; align-items: center;">
-            <button class="btn btn-gold" id="header-play-btn" style="padding: 0.5rem 1.5rem; border-radius: 999px;">
+        <div class="surah-hero glass-strong">
+          <h1 id="detail-arabic" class="font-arabic hero-arabic"></h1>
+          <h2 id="detail-bengali" class="font-bengali hero-name"></h2>
+          <p id="detail-meta" class="hero-meta"></p>
+          <div class="hero-actions">
+            <button class="btn btn-gold hero-play" id="header-play-btn">
               <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
               <svg class="icon-loading" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;animation:spin 0.8s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-              <span id="header-play-text" style="margin-left: 0.25rem;">প্লে করুন</span>
+              <span id="header-play-text">প্লে করুন</span>
             </button>
-            <button class="btn btn-icon btn-ghost" id="topbar-download" style="display: none; border: 1px solid var(--color-border); border-radius: 50%;" aria-label="অফলাইনের জন্য ডাউনলোড">
+            <button class="btn btn-icon btn-ghost hero-dl" id="topbar-download" aria-label="অফলাইনের জন্য ডাউনলোড">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
