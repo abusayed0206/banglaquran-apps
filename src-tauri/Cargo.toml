@@ -29,6 +29,9 @@ once_cell = "1.21.4"
 mimalloc = "0.1.52"
 tempfile = "3.27.0"
 
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = "1.0.12"
+
 [profile.dev]
 opt-level = 1
 

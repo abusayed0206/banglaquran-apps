@@ -13,14 +13,14 @@ An offline-capable, cross-platform application for reading and listening to the 
 ## Development Setup
 
 ### Prerequisites
-1. **Node.js**: Install LTS (v20+).
+1. **Node.js**: Install the current LTS release.
 2. **Rust**: Install via `rustup`.
-3. **Android Studio**: Required for Android builds. Ensure `ANDROID_HOME` and `NDK_HOME` environment variables are properly set in your system.
+3. **Android Studio**: Install Android SDK 37, build tools 37.0.0, and NDK 29. Set `ANDROID_HOME` to the SDK and `NDK_HOME` to the installed NDK. Use JDK 21 for the Gradle build.
 
 ### Running Locally
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Run desktop version in development mode
 npm run tauri dev
@@ -30,10 +30,12 @@ npm run tauri android dev
 ```
 
 ### Building for Production
-The CI/CD pipeline (via GitHub Actions) is optimized to auto-publish releases on new tags. If you need to build manually:
-- **Windows**: `npm run tauri build --bundles nsis,msix`
-- **Android**: `npm run tauri android build --apk`
+The Windows workflow publishes packages on `windows-v*` tags. Build locally with:
+- **Windows NSIS**: `npm run tauri -- build --bundles nsis`
+- **Windows MSIX**: `npm run tauri:windows:build -- --arch x64`
+- **Android debug APK**: `npm run tauri -- android build --debug --apk --target aarch64`
+- **Android release AAB**: Set `ANDROID_UPLOAD_KEYSTORE` to the absolute path to your Play upload keystore and provide `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, and `ANDROID_UPLOAD_KEY_PASSWORD`. Run `npm run tauri -- android build --aab` to build for `dev.abusayed.quran`.
 
 ## Roadmap & Next Steps
 - **Windows (Done)**: Full release via MSIX and NSIS. Store tile assets and localizations are configured.
-- **Android (In Progress)**: The project has been initialized for Android. The next priority is refining the UI/UX for touch interactions and ensuring feature parity with the mobile view of the original Astro project.
+- **Android (In Progress)**: The Android project targets phones running Android 7.0 or later. Background playback and the mobile reading experience are the current development priorities.

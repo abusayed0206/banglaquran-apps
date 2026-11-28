@@ -11,12 +11,18 @@ use reqwest::Client;
 use std::sync::Arc;
 
 pub static GLOBAL_CLIENT: Lazy<Client> = Lazy::new(|| {
-    Client::builder()
+    let builder = Client::builder()
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
         .pool_idle_timeout(std::time::Duration::from_secs(90))
-        .pool_max_idle_per_host(30)
-        .build()
-        .expect("Failed to build reqwest client")
+        .pool_max_idle_per_host(30);
+
+    // The downloader uses public HTTPS endpoints and runs without a JVM verifier.
+    #[cfg(target_os = "android")]
+    let builder = builder.tls_certs_only(webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().map(|root| {
+        reqwest::Certificate::from_der(root.as_ref()).expect("Invalid bundled CA certificate")
+    }));
+
+    builder.build().expect("Failed to build reqwest client")
 });
 
 pub static BACKGROUND_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
@@ -126,15 +132,26 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
     Ok(map)
 }
 
-async fn download_file(url: &str, local_path: &PathBuf) -> Result<(), String> {
+async fn download_file(url: &str, local_path: &std::path::Path) -> Result<(), String> {
     if local_path.exists() { return Ok(()); }
-    if let Some(parent) = local_path.parent() {
-        fs::create_dir_all(parent).unwrap_or_default();
-    }
-    let res = GLOBAL_CLIENT.get(url).send().await.map_err(|e| e.to_string())?;
+    let res = GLOBAL_CLIENT.get(url).send().await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|e| e.to_string())?;
     let bytes = res.bytes().await.map_err(|e| e.to_string())?;
-    tfs::write(local_path, &bytes).await.map_err(|e| e.to_string())?;
-    Ok(())
+    store_media(local_path, &bytes).await
+}
+
+async fn store_media(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    let parent = path.parent().ok_or("Missing download directory")?;
+    tfs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
+    let staging = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    tfs::write(staging.path(), bytes).await.map_err(|e| e.to_string())?;
+
+    match staging.persist_noclobber(path) {
+        Ok(_) => Ok(()),
+        Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, String)> {
@@ -178,7 +195,8 @@ pub async fn preload_ayahs_media(
     let end_ayah = start_ayah + count;
     
     for ayah_num in start_ayah..=end_ayah {
-        // Audio
+        #[cfg(not(target_os = "android"))]
+        {
         let audio_rel = format!("/audio/{}/{}-{}.mp3", surah_id, surah_id, ayah_num);
         let audio_domain = match audio_lang.as_str() {
             "english" => "https://quranapien.sayed.app",
@@ -186,6 +204,9 @@ pub async fn preload_ayahs_media(
             _ => "https://quranapiar.sayed.app",
         };
         urls.push((audio_lang.clone(), format!("{}{}", audio_domain, audio_rel), audio_rel));
+        }
+        #[cfg(target_os = "android")]
+        let _ = &audio_lang;
         
         // Scripts
         for script in &scripts {
@@ -321,38 +342,44 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
             
             let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
             if data_path.exists() {
-                let _ = tx_clone.send(1).await;
+                let _ = tx_clone.send(Ok(())).await;
                 return;
             }
             
             let cache_path = get_local_path(&app_clone, true, &lang, &rel_path);
-            if cache_path.exists() {
-                let _ = fs::copy(&cache_path, &data_path);
-            } else {
-                let _ = download_file(&full_url, &data_path).await;
-            }
-            
-            let _ = tx_clone.send(1).await;
+            let result = match tfs::read(&cache_path).await {
+                Ok(bytes) => store_media(&data_path, &bytes).await,
+                Err(_) => download_file(&full_url, &data_path).await,
+            };
+            let _ = tx_clone.send(result).await;
         });
     }
     
     drop(tx); // Close the channel
     
     let mut downloaded = 0;
-    while let Some(_) = rx.recv().await {
-        downloaded += 1;
+    let mut first_error = None;
+    while let Some(result) = rx.recv().await {
+        match result {
+            Ok(()) => downloaded += 1,
+            Err(error) => { first_error.get_or_insert(error); }
+        }
         if downloaded % 20 == 0 || downloaded == total {
             let _ = app.emit("download_progress", format!("Downloading asset {} of {}", downloaded, total));
         }
     }
-    
-    let db_path = get_db_path(&app);
-    if let Ok(conn) = Connection::open(&db_path) {
-        let _ = conn.execute(
-            "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
-            (surah_id, "full"),
-        );
+    if let Some(error) = first_error {
+        return Err(error);
     }
+    if downloaded != total || total == 0 {
+        return Err("Surah download did not complete".into());
+    }
+
+    let conn = Connection::open(get_db_path(&app)).map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
+        (surah_id, "full"),
+    ).map_err(|e| e.to_string())?;
     let _ = app.emit("download_complete", surah_id);
     
     Ok(())
