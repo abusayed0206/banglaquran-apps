@@ -1,6 +1,7 @@
 package app.tauri.quranplayback
 
 import android.app.PendingIntent
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -29,6 +30,7 @@ object PlaybackController {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var downloads: File
     private lateinit var context: Context
+    private lateinit var artworkUri: Uri
     private var player: ExoPlayer? = null
     var mediaSession: MediaSession? = null
         private set
@@ -52,6 +54,11 @@ object PlaybackController {
         val ctx = context.applicationContext
         this.context = ctx
         downloads = ctx.dataDir.resolve("data")
+        artworkUri = Uri.Builder()
+            .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+            .authority(ctx.packageName)
+            .path(R.drawable.quran_artwork.toString())
+            .build()
 
         val cacheDir = File(ctx.cacheDir, "quran_playback_cache")
         val dbProvider = StandaloneDatabaseProvider(ctx)
@@ -173,6 +180,7 @@ object PlaybackController {
             .setMediaMetadata(MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist("Bangla Quran")
+                .setArtworkUri(artworkUri)
                 .build())
             .build()
     }

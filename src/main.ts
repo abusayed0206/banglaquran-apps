@@ -138,6 +138,16 @@ let nativeCommandQueue = Promise.resolve();
 // ── DOM refs ──────────────────────────────────────
 const $ = (id: string) => document.getElementById(id)!;
 
+// The stylesheet asks for smooth scrolling, so programmatic jumps have to opt
+// out explicitly; otherwise restoring a reader position animates for seconds.
+function jumpTo(top: number) {
+  const root = document.documentElement;
+  const previous = root.style.scrollBehavior;
+  root.style.scrollBehavior = 'auto';
+  window.scrollTo(0, Math.max(0, top));
+  root.style.scrollBehavior = previous;
+}
+
 const screenHome = $('screen-home');
 const screenSurah = $('screen-surah');
 const screenAbout = $('screen-about');
@@ -203,6 +213,7 @@ const progressWrap = $('player-progress-wrap');
 const playerSurahNum = $('player-surah-num');
 const playerSurahName = $('player-surah-name');
 const playerAyahLabel = $('player-ayah-label');
+const playerInfo = $('player-info');
 const repeatBadge = $('repeat-badge');
 
 // Expanded Player refs
@@ -310,6 +321,7 @@ async function init() {
       try {
         await invoke("delete_surah_media", { surahId });
         state.downloadStatuses[surahId] = 'none';
+        invalidateViewSnapshot(surahId);
         renderFilteredGrid();
         if (surahId === currentViewSurahId) {
           btnDownloadAll.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
@@ -345,6 +357,7 @@ async function init() {
     try {
       await invoke("download_surah_media", { surahId });
       state.downloadStatuses[surahId] = 'full';
+      invalidateViewSnapshot(surahId);
       renderFilteredGrid();
       if (surahId === currentViewSurahId) {
         downloadProgressText.textContent = getStr("downloadComplete", state.settings.appLang);
@@ -453,6 +466,7 @@ function setupRouteHistory() {
 
 function showHome() {
   viewRequest++;
+  parkView();
   screenSurah.style.display = 'none';
   screenAbout.style.display = 'none';
   screenAck.style.display = 'none';
@@ -474,6 +488,7 @@ function showHome() {
 
 function showAbout() {
   viewRequest++;
+  parkView();
   screenHome.style.display = 'none';
   screenSurah.style.display = 'none';
   screenAck.style.display = 'none';
@@ -495,6 +510,7 @@ function showAbout() {
 
 function showAck() {
   viewRequest++;
+  parkView();
   screenHome.style.display = 'none';
   screenSurah.style.display = 'none';
   screenAbout.style.display = 'none';
@@ -514,8 +530,9 @@ function showAck() {
   }
 }
 
-async function showSurah(id: number, autoplay = false) {
+async function showSurah(id: number, autoplay = false, focusAyah?: number) {
   const request = ++viewRequest;
+  parkView();
   currentViewSurahId = id;
   
   // Only sync the view play state to match the background player
@@ -526,7 +543,7 @@ async function showSurah(id: number, autoplay = false) {
   btnDownloadAll.style.display = 'inline-flex';
   setPage('surah');
   syncRoute('surah', id);
-  window.scrollTo(0, 0);
+  jumpTo(0);
   audioPlayer.hidden = false;
   document.body.classList.add('has-global-player');
   
@@ -560,9 +577,21 @@ async function showSurah(id: number, autoplay = false) {
     btnNextSurah.onclick = (e) => { e.preventDefault(); showSurah(id + 1); };
   } else { btnNextSurah.style.visibility = 'hidden'; }
 
+  errorState.hidden = true;
+
+  // Fast path: this surah was rendered before and nothing that shapes its
+  // markup changed, so its cards and decoded images can be re-attached as-is.
+  const snapshot = cachedView(id);
+  if (snapshot) {
+    state.viewAyahs = snapshot.ayahs;
+    loadingState.hidden = true;
+    ayahList.hidden = false;
+    restoreViewSnapshot(id, snapshot, autoplay, focusAyah);
+    return;
+  }
+
   loadingState.hidden = false;
   ayahList.hidden = true;
-  errorState.hidden = true;
   state.viewAyahs = [];
   imageObserver?.disconnect();
   ayahList.replaceChildren();
@@ -576,37 +605,15 @@ async function showSurah(id: number, autoplay = false) {
     loadingState.hidden = true;
     ayahList.hidden = false;
     renderAyahs(state.viewAyahs);
-    if (currentPlayerSurahId === id && (state.isPlaying || nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId)) {
-      highlightCurrentAyah();
-      setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
-    }
-    
-    if (autoplay && currentPlayerSurahId === id && (state.isPlaying || state.isLoading)) {
-      return;
-    }
-    if (autoplay) {
-      currentPlayerSurahId = currentViewSurahId;
-      state.playerAyahs = state.viewAyahs;
-      const startIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
-      if (startIdx < state.playerAyahs.length) playAyah(startIdx);
-    } else if (!state.isPlaying && !state.isLoading && !nativeSnapshot?.trackId && !nativeSnapshot?.resumeTrackId) {
-      currentPlayerSurahId = currentViewSurahId;
-      state.playerAyahs = state.viewAyahs;
-      state.playerIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
-      if (!nativeAndroid) {
-        desktopPlayRequest++;
-        desktopClips = [];
-        desktopLoadedClip = undefined;
-      }
-      updatePlayerInfo();
-      setPlayState('paused');
-    }
+    const playingAyah = settleViewPlayback(id, autoplay);
+    const targetAyah = focusAyah ?? playingAyah;
+    if (targetAyah != null) positionOnAyah(targetAyah);
   } catch (e: any) {
     if (request !== viewRequest) return;
     loadingState.hidden = true;
     errorState.hidden = false;
     errorMsg.textContent = `${getStr("dataLoadFailed", state.settings.appLang)}: ${e}`;
-    retryBtn.onclick = () => showSurah(id, autoplay);
+    retryBtn.onclick = () => showSurah(id, autoplay, focusAyah);
   }
 }
 
@@ -804,11 +811,82 @@ function audioUrl(ayah: AyahData, lang: AudioLanguage): string {
   return base + `/audio/${ayah.surah}/${ayah.surah}-${ayah.ayah}.mp3`;
 }
 
-function renderAyahs(ayahs: AyahData[]) {
-  const s = state.settings;
-  const toShow = s.showBismillah ? ayahs : ayahs.filter(a => a.ayah !== 0);
-  const scripts = s.multiScripts.length > 0 ? s.multiScripts : ['arabicP'];
+// ── Reader view snapshots ────────────────────────────────────────────────
+// Opening a surah used to re-request its JSON and rebuild every card, which
+// also discards the page images the browser had already decoded. A small LRU
+// of detached reader DOM keeps the last few surahs one re-attach away.
+interface ViewSnapshot {
+  ayahs: AyahData[];
+  cards: HTMLElement[];
+  key: string;
+  downloadStatus: string;
+  lang: AppLanguage;
+  scrollY: number;
+}
+const VIEW_SNAPSHOT_LIMIT = 3;
+const viewSnapshots = new Map<number, ViewSnapshot>();
 
+// Only settings that change the generated markup invalidate a snapshot;
+// language, theme and playback settings are applied to the cards in place.
+function viewRenderKey(): string {
+  const { multiScripts, showBismillah } = state.settings;
+  return `${multiScripts.join(',')}|${showBismillah ? 1 : 0}`;
+}
+
+function snapshotView(ayahs: AyahData[]) {
+  const id = currentViewSurahId;
+  if (id == null) return;
+  const cards = Array.from(ayahList.children) as HTMLElement[];
+  if (!cards.length) return;
+  viewSnapshots.delete(id);
+  viewSnapshots.set(id, {
+    ayahs,
+    cards,
+    key: viewRenderKey(),
+    downloadStatus: state.downloadStatuses[id] ?? 'none',
+    lang: state.settings.appLang,
+    scrollY: window.scrollY,
+  });
+  while (viewSnapshots.size > VIEW_SNAPSHOT_LIMIT) {
+    const oldest = viewSnapshots.keys().next().value;
+    if (oldest === undefined) break;
+    viewSnapshots.delete(oldest);
+  }
+}
+
+function cachedView(id: number): ViewSnapshot | undefined {
+  const snapshot = viewSnapshots.get(id);
+  if (!snapshot) return undefined;
+  // A finished download rewrites the media to the offline paths, so the stored
+  // ayah data would no longer point at the local files.
+  if (snapshot.key !== viewRenderKey() ||
+      snapshot.downloadStatus !== (state.downloadStatuses[id] ?? 'none') ||
+      snapshot.cards.some(card => card.querySelector('.img-error'))) {
+    viewSnapshots.delete(id);
+    return undefined;
+  }
+  return snapshot;
+}
+
+function invalidateViewSnapshot(id: number) {
+  viewSnapshots.delete(id);
+}
+
+// Detach the cards of the surah being left and remember the scroll position so
+// coming back is instant and lands exactly where the reader stopped.
+function parkView() {
+  const id = currentViewSurahId;
+  if (id == null) return;
+  const snapshot = viewSnapshots.get(id);
+  imageObserver?.disconnect();
+  if (snapshot && ayahList.firstElementChild === snapshot.cards[0]) {
+    snapshot.scrollY = window.scrollY;
+    snapshot.ayahs = state.viewAyahs;
+  }
+  ayahList.replaceChildren();
+}
+
+function createImageObserver() {
   imageObserver?.disconnect();
   imageObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -817,6 +895,43 @@ function renderAyahs(ayahs: AyahData[]) {
       loadCardImages.get(entry.target)?.();
     }
   }, { rootMargin: '600px 0px' });
+  return imageObserver;
+}
+
+function observePendingImages(cards: HTMLElement[]) {
+  const observer = createImageObserver();
+  cards.forEach((card, index) => {
+    const load = loadCardImages.get(card);
+    if (!load) return;
+    if (index < 3) load();
+    else observer.observe(card);
+  });
+}
+
+// Puts the stored cards back, keeps the reader at the requested ayah (or the
+// remembered position) and only then resumes lazy image loading.
+function restoreViewSnapshot(id: number, snapshot: ViewSnapshot, autoplay: boolean, focusAyah?: number) {
+  const cards = snapshot.cards;
+  // The entrance animation belongs to the first render; replaying it for every
+  // card would make the return look slower than a fresh load.
+  for (const card of cards) card.style.animation = 'none';
+  ayahList.replaceChildren(...cards);
+  // Cards re-render their own labels, so only a language change needs a pass.
+  if (snapshot.lang !== state.settings.appLang) {
+    snapshot.lang = state.settings.appLang;
+    updateAyahsText();
+  }
+  const playingAyah = settleViewPlayback(id, autoplay);
+  if (!positionOnAyah(focusAyah ?? playingAyah)) jumpTo(snapshot.scrollY);
+  observePendingImages(cards);
+}
+
+function renderAyahs(ayahs: AyahData[]) {
+  const s = state.settings;
+  const toShow = s.showBismillah ? ayahs : ayahs.filter(a => a.ayah !== 0);
+  const scripts = s.multiScripts.length > 0 ? s.multiScripts : ['arabicP'];
+
+  createImageObserver();
   ayahList.replaceChildren();
   toShow.forEach((ayah, visibleIndex) => {
     const isBismillah = ayah.ayah === 0;
@@ -877,8 +992,9 @@ function renderAyahs(ayahs: AyahData[]) {
         const cached = cachedAyahImage(ayah, script);
         if (cached) img.src = convertFileSrc(cached);
         else void cacheAyahMedia(ayah, script).then(path => {
-          if (card.isConnected) img.src = convertFileSrc(path);
-        }, () => { if (card.isConnected) fail(); });
+          // A parked card still finishes its image so re-attaching is instant.
+          img.src = convertFileSrc(path);
+        }, fail);
       });
     });
 
@@ -887,6 +1003,7 @@ function renderAyahs(ayahs: AyahData[]) {
     if (visibleIndex < 3) loadCardImages.get(card)?.();
     else imageObserver!.observe(card);
   });
+  snapshotView(ayahs);
 }
 
 // ── Audio Player Logic ──────────────────────────────
@@ -1234,6 +1351,7 @@ function updatePlayerInfo() {
   expSurahNum.textContent     = surahNum;
   expSurahName.textContent    = surahName;
   expAyahLabel.textContent    = ayahLabel;
+  playerInfo.setAttribute('aria-label', getStr('openPlayingSurahAria', lang));
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -1249,7 +1367,7 @@ function updatePlayerInfo() {
   updateGridPlaybackState();
 }
 
-function highlightCurrentAyah() {
+function highlightCurrentAyah(scrollIntoView = true) {
   document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
   document.querySelectorAll('.ayah-card .icon-play').forEach((el: any) => el.style.display = 'block');
   document.querySelectorAll('.ayah-card .icon-pause').forEach((el: any) => el.style.display = 'none');
@@ -1265,8 +1383,56 @@ function highlightCurrentAyah() {
     if (pauseIcon) pauseIcon.style.display = state.isPlaying ? 'block' : 'none';
     
     // Auto scroll the playing card so it stays in view
-    playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (scrollIntoView) playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+}
+
+// Centre the view on an ayah without animating, so a return to the playing
+// surah lands on the active verse in the same frame it is shown.
+function positionOnAyah(ayah?: number): boolean {
+  if (ayah == null) return false;
+  const card = document.getElementById(`ayah-${ayah}`);
+  if (!card) return false;
+  const top = window.scrollY + card.getBoundingClientRect().top
+    - (window.innerHeight - card.offsetHeight) / 2;
+  jumpTo(top);
+  return true;
+}
+
+// Reconnects a freshly displayed surah to the background player and reports
+// the ayah the view should land on when playback is already positioned here.
+function settleViewPlayback(id: number, autoplay: boolean): number | undefined {
+  const hasNativeTrack = !!(nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId);
+  const playingHere = currentPlayerSurahId === id && (state.isPlaying || hasNativeTrack);
+  if (playingHere) {
+    highlightCurrentAyah(false);
+    setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
+  }
+  const playingAyah = playingHere ? state.playerAyahs[state.playerIdx]?.ayah : undefined;
+
+  if (autoplay && currentPlayerSurahId === id && (state.isPlaying || state.isLoading)) {
+    return playingAyah;
+  }
+  const firstIdx = !state.settings.showBismillah && state.viewAyahs[0]?.ayah === 0 ? 1 : 0;
+  if (autoplay) {
+    currentPlayerSurahId = id;
+    state.playerAyahs = state.viewAyahs;
+    if (firstIdx < state.playerAyahs.length) playAyah(firstIdx);
+    return playingAyah;
+  }
+  if (!state.isPlaying && !state.isLoading && !hasNativeTrack) {
+    currentPlayerSurahId = id;
+    state.playerAyahs = state.viewAyahs;
+    state.playerIdx = firstIdx;
+    if (!nativeAndroid) {
+      desktopPlayRequest++;
+      desktopClips = [];
+      desktopLoadedClip = undefined;
+    }
+    updatePlayerInfo();
+    setPlayState('paused');
+  }
+  return playingAyah;
 }
 
 function formatTime(s: number): string {
@@ -1424,24 +1590,25 @@ function setupAudioEvents() {
     navigator.mediaSession.setActionHandler('nexttrack', nextAyah);
   }
 
-  // Click on global media player info to jump to the playing Surah/Ayah
-  const playerInfo = document.getElementById('player-info');
-  if (playerInfo) {
-    playerInfo.style.cursor = 'pointer';
-    playerInfo.addEventListener('click', () => {
-      if (currentPlayerSurahId && currentViewSurahId !== currentPlayerSurahId) {
-        showSurah(currentPlayerSurahId).then(() => {
-          setTimeout(() => {
-            const playingCard = document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
-            if (playingCard) playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 100);
-        });
-      } else if (currentPlayerSurahId) {
-        const playingCard = document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
-        if (playingCard) playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    });
-  }
+  // Tapping the mini player returns to the surah that is playing.
+  playerInfo.style.cursor = 'pointer';
+  playerInfo.tabIndex = 0;
+  playerInfo.setAttribute('role', 'button');
+  const openPlayingSurah = () => {
+    if (!currentPlayerSurahId) return;
+    const ayah = state.playerAyahs[state.playerIdx]?.ayah;
+    if (currentViewSurahId === currentPlayerSurahId) {
+      positionOnAyah(ayah);
+      return;
+    }
+    void showSurah(currentPlayerSurahId, false, ayah);
+  };
+  playerInfo.addEventListener('click', openPlayingSurah);
+  playerInfo.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openPlayingSurah();
+  });
 }
 
 // ── App Settings UI ──────────────────────────────

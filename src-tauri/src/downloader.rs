@@ -5,8 +5,9 @@ use tauri::{AppHandle, Manager, Emitter};
 use tokio::fs as tfs;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use once_cell::sync::Lazy;
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore};
 use reqwest::Client;
 use std::sync::Arc;
 
@@ -32,6 +33,17 @@ pub static BACKGROUND_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
 pub static PLAYBACK_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
     Arc::new(Semaphore::new(15))
 });
+
+// A fixed set of locks keeps concurrent reader and download requests for the
+// same asset from issuing separate HTTP requests.
+static ASSET_LOCKS: Lazy<[Mutex<()>; 256]> =
+    Lazy::new(|| std::array::from_fn(|_| Mutex::new(())));
+
+fn asset_lock(key: impl Hash) -> &'static Mutex<()> {
+    let mut hasher = DefaultHasher::new();
+    key.hash(&mut hasher);
+    &ASSET_LOCKS[hasher.finish() as usize % ASSET_LOCKS.len()]
+}
 
 pub fn get_db_path(app: &AppHandle) -> PathBuf {
     let mut path = app.path().app_data_dir().expect("Failed to get app data dir");
@@ -184,19 +196,44 @@ fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, St
 
 #[tauri::command]
 pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> {
+    if !(1..=114).contains(&surah_id) {
+        return Err("Invalid surah".into());
+    }
     let url = format!("https://quranapibn.sayed.app/json/{}.json", surah_id);
     let data_dir = get_data_dir(&app);
     let local_path = data_dir.join(format!("surah_{}.json", surah_id));
     
-    let text = if local_path.exists() {
-        tfs::read_to_string(&local_path).await.map_err(|e| e.to_string())?
-    } else {
-        let text = GLOBAL_CLIENT.get(&url).send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
-        tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
-        text
+    let mut json: Value = {
+        let _guard = asset_lock(("surah", surah_id)).lock().await;
+        let cached = match tfs::read(&local_path).await {
+            Ok(bytes) => match serde_json::from_slice::<Vec<Value>>(&bytes) {
+                Ok(ayahs) if !ayahs.is_empty() => Some(ayahs),
+                _ => {
+                    tfs::remove_file(&local_path).await.map_err(|e| e.to_string())?;
+                    None
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(error.to_string()),
+        };
+        let ayahs = if let Some(ayahs) = cached {
+            ayahs
+        } else {
+            let bytes = GLOBAL_CLIENT.get(&url)
+                .timeout(std::time::Duration::from_secs(25))
+                .send().await
+                .and_then(reqwest::Response::error_for_status)
+                .map_err(|e| e.to_string())?
+                .bytes().await.map_err(|e| e.to_string())?;
+            let ayahs: Vec<Value> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+            if ayahs.is_empty() {
+                return Err("Empty surah".into());
+            }
+            store_media(&local_path, &bytes).await?;
+            ayahs
+        };
+        Value::Array(ayahs)
     };
-
-    let mut json: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if let Value::Array(ref mut ayahs) = json {
         for ayah in ayahs.iter_mut() {
             if let Some(ayah_num) = ayah.get("ayah").and_then(|v| v.as_u64()) {
@@ -260,6 +297,7 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
         
         tauri::async_runtime::spawn(async move {
             let _permit = sem_clone.acquire().await;
+            let _guard = asset_lock((lang.as_str(), rel_path.trim_start_matches('/'))).lock().await;
             
             let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
             if data_path.exists() {
@@ -372,10 +410,66 @@ pub async fn cache_ayah_media(
         return Ok(path.to_string_lossy().into_owned());
     }
     let _permit = PLAYBACK_PERMITS.acquire().await.map_err(|e| e.to_string())?;
+    let _guard = asset_lock((lang, relative.as_str())).lock().await;
     if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
         return Ok(path.to_string_lossy().into_owned());
     }
     let path = get_local_path(&app, true, lang, &relative);
     download_file(&format!("https://{host}/{relative}"), &path).await?;
     Ok(path.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    fn serve_once(response: &'static [u8]) -> (String, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/asset", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            drop(listener);
+            stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut reader = BufReader::new(&stream);
+            let mut line = String::new();
+            loop {
+                line.clear();
+                if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                    break;
+                }
+            }
+            stream.write_all(response).unwrap();
+        });
+        (url, server)
+    }
+
+    #[tokio::test]
+    async fn concurrent_asset_requests_share_one_http_fetch() {
+        let (url, server) = serve_once(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("asset");
+        let fetch = || async {
+            let _guard = asset_lock(("arabic", "audio/108/108-1.mp3")).lock().await;
+            download_file(&url, &path).await
+        };
+        let (first, second) = tokio::join!(fetch(), fetch());
+        first.unwrap();
+        second.unwrap();
+        server.join().unwrap();
+        download_file(&url, &path).await.unwrap();
+        assert_eq!(tfs::read(path).await.unwrap(), b"data");
+    }
+
+    #[tokio::test]
+    async fn failed_http_response_does_not_poison_cache() {
+        let (url, server) = serve_once(b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("asset");
+        assert!(download_file(&url, &path).await.is_err());
+        server.join().unwrap();
+        assert!(!path.exists());
+    }
 }

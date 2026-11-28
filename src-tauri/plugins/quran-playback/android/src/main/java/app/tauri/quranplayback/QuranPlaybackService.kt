@@ -1,12 +1,18 @@
 package app.tauri.quranplayback
 
 import android.content.Intent
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
 class QuranPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .build()
+                .apply { setSmallIcon(R.drawable.ic_stat_quran) },
+        )
         PlaybackController.ensure(applicationContext)
         PlaybackController.mediaSession?.let(::addSession)
     }
