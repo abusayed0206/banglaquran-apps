@@ -1,0 +1,7 @@
+{
+  "identifier": "android-playback",
+  "description": "Reader access to the native Android player",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["quran-playback:default"]
+}
