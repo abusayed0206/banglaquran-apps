@@ -31,10 +31,9 @@ interface NativePlaybackState {
 }
 
 interface NativeQueueItem {
-  id: string;
-  url: string;
+  surah: number;
+  ayah: number;
   title: string;
-  artist: string;
 }
 
 
@@ -121,7 +120,6 @@ let currentViewSurahId: number | null = null;
 let currentPlayerSurahId: number | null = null;
 let currentFilter = 'all';
 let nativeSnapshot: NativePlaybackState | undefined;
-let nativeGroups = new Map<number, AyahData[]>();
 let nativeRequest = 0;
 let nativeMutation = false;
 
@@ -637,12 +635,12 @@ function imageUrl(ayah: AyahData, code: string): string {
   return `${base}/images/${code}/${ayah.surah}/${ayah.surah}-${ayah.ayah}.png`;
 }
 
-function audioUrl(ayah: AyahData, native = false): string {
+function audioUrl(ayah: AyahData): string {
   const lang = state.settings.audioLang;
   const path = lang === 'bengali' ? ayah.audioLocalBn :
     lang === 'english' ? ayah.audioLocalEn : ayah.audioLocalAr;
   if (path) {
-    return native ? 'file://' + path.split('/').map(encodeURIComponent).join('/') : convertFileSrc(path);
+    return convertFileSrc(path);
   }
   
   let base = BASE_AR; 
@@ -767,7 +765,16 @@ function applyNativeState(snapshot: NativePlaybackState) {
   nativeSnapshot = snapshot;
   if (!snapshot.trackId) return;
   const [surah, ayah] = snapshot.trackId.split(':').map(Number);
-  const group = nativeGroups.get(surah);
+  const meta = SURAHS[surah - 1];
+  if (!meta) return;
+  const firstAyah = surah === 9 ? 1 : 0;
+  const group = currentPlayerSurahId === surah && state.playerAyahs.length > 0
+    ? state.playerAyahs
+    : currentViewSurahId === surah && state.viewAyahs.length > 0
+      ? state.viewAyahs
+      : Array.from({ length: meta.ayahCount - firstAyah + 1 }, (_, i) => ({
+          surah, ayah: firstAyah + i, audio: '',
+        }));
   const index = group?.findIndex(entry => entry.ayah === ayah) ?? -1;
   state.isPlaying = snapshot.isPlaying;
   state.isLoading = snapshot.buffering;
@@ -803,46 +810,36 @@ async function runNativeCommand(action: string, payload?: object) {
   }
 }
 
-async function playNativeAyah(index: number, positionMs = 0) {
+async function playNativeAyah(index: number, positionMs = 0, autoPlay = true) {
   const request = ++nativeRequest;
   nativeMutation = true;
   const source = [...state.playerAyahs];
   const selected = source[index];
   const { autoAdvance, autoNextSurah, showBismillah, repeat, audioLang } = state.settings;
-  const groups = new Map([[selected.surah, source]]);
   const tracks: NativeQueueItem[] = [];
   function append(ayahs: AyahData[]) {
     for (const ayah of ayahs) {
       if (!showBismillah && ayah.ayah === 0) continue;
       const title = SURAHS.find(entry => entry.id === ayah.surah)?.bengali ?? '';
       const track = {
-        id: `${ayah.surah}:${ayah.ayah}:${audioLang}`,
-        url: audioUrl(ayah, true),
+        surah: ayah.surah,
+        ayah: ayah.ayah,
         title: `${title} · ${getStr('ayahLabel', state.settings.appLang)} ${ayah.ayah}`,
-        artist: 'Bangla Quran Audio',
       };
       for (let iteration = 0; iteration < Math.max(1, repeat); iteration++) tracks.push(track);
     }
   }
   append(autoAdvance && repeat !== 0 ? source.slice(index) : [selected]);
+  const followUp = autoNextSurah && repeat !== 0 && (autoAdvance || index === source.length - 1)
+    ? SURAHS.slice(selected.surah).map(({ id, ayahCount, bengali }) => ({ id, ayahCount, name: bengali }))
+    : [];
   try {
-    if (autoNextSurah && repeat !== 0 && selected.surah < 114) {
-      const nextId = selected.surah + 1;
-      const data = await invoke<string>('get_surah', { surahId: nextId }).then(JSON.parse).catch(() => []);
-      if (Array.isArray(data)) {
-        const next = data.map(ayah => ({ ...ayah, surah: nextId })) as AyahData[];
-        groups.set(nextId, next);
-        append(next);
-      }
-    }
-    if (request !== nativeRequest) return;
     const result = await nativeCommand('load', {
       tracks, positionMs, infiniteRepeat: repeat === 0, volume: state.isMuted ? 0 : state.volume,
+      autoPlay, language: audioLang, showBismillah, repeat, followUp,
+      ayahLabel: getStr('ayahLabel', state.settings.appLang),
     });
-    if (request === nativeRequest) {
-      nativeGroups = groups;
-      applyNativeState(result);
-    }
+    if (request === nativeRequest) applyNativeState(result);
   } catch (err) {
     if (request !== nativeRequest) return;
     state.isLoading = false;
@@ -851,6 +848,15 @@ async function playNativeAyah(index: number, positionMs = 0) {
   } finally {
     if (request === nativeRequest) nativeMutation = false;
   }
+}
+
+function refreshNativeQueue(restart = false) {
+  if (!nativeAndroid || !nativeSnapshot?.trackId) return;
+  let index = state.playerIdx;
+  if (!state.settings.showBismillah && state.playerAyahs[index]?.ayah === 0) index++;
+  if (!state.playerAyahs[index]) return;
+  void playNativeAyah(index, restart || index !== state.playerIdx ? 0 : nativeSnapshot.positionMs,
+    state.isPlaying || state.isLoading);
 }
 
 function playAyah(idx: number) {
@@ -1207,6 +1213,7 @@ function setupAudioEvents() {
     repeatBadge.textContent = r === 0 ? '∞' : String(r);
     saveSettings(state.settings);
     syncSettingsUI();
+    refreshNativeQueue();
   }
   [btnRepeat, expBtnRepeat].forEach(btn => btn.addEventListener('click', cycleRepeat));
   
@@ -1361,11 +1368,20 @@ function setupSettingsUI() {
     });
   });
 
-  autoAdvanceToggle.addEventListener('change', () => { state.settings.autoAdvance = autoAdvanceToggle.checked; saveSettings(state.settings); });
-  autoNextSurahToggle.addEventListener('change', () => { state.settings.autoNextSurah = autoNextSurahToggle.checked; saveSettings(state.settings); });
+  autoAdvanceToggle.addEventListener('change', () => {
+    state.settings.autoAdvance = autoAdvanceToggle.checked;
+    saveSettings(state.settings);
+    refreshNativeQueue();
+  });
+  autoNextSurahToggle.addEventListener('change', () => {
+    state.settings.autoNextSurah = autoNextSurahToggle.checked;
+    saveSettings(state.settings);
+    refreshNativeQueue();
+  });
   bismillahToggle.addEventListener('change', () => { 
     state.settings.showBismillah = bismillahToggle.checked; 
     saveSettings(state.settings); 
+    refreshNativeQueue();
     if(currentViewSurahId) {
       renderAyahs(state.viewAyahs);
       highlightCurrentAyah();
@@ -1378,7 +1394,8 @@ function setupSettingsUI() {
       state.settings.audioLang = inp.value;
       document.querySelectorAll('.audio-options .option-chip').forEach(el => el.classList.toggle('active', (el.querySelector('input') as HTMLInputElement).value === inp.value));
       saveSettings(state.settings);
-      if (!audio.paused) playAyah(state.playerIdx);
+      if (nativeAndroid) refreshNativeQueue(true);
+      else if (!audio.paused) playAyah(state.playerIdx);
     });
   });
   
@@ -1387,6 +1404,7 @@ function setupSettingsUI() {
       state.settings.repeat = parseInt(inp.value);
       syncSettingsUI();
       saveSettings(state.settings);
+      refreshNativeQueue();
     });
   });
 }

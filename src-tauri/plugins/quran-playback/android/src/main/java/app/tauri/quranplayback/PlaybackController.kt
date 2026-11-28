@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -18,14 +19,18 @@ import androidx.media3.session.MediaSession
 import java.io.File
 
 object PlaybackController {
+    private lateinit var downloads: File
     private var player: ExoPlayer? = null
     var mediaSession: MediaSession? = null
         private set
     private var cache: SimpleCache? = null
+    private var settings: LoadArgs? = null
+    private val upcoming = ArrayDeque<SurahArg>()
 
     fun ensure(context: Context) {
         if (player != null) return
         val ctx = context.applicationContext
+        downloads = ctx.dataDir.resolve("data")
 
         val cacheDir = File(ctx.cacheDir, "quran_playback_cache")
         val dbProvider = StandaloneDatabaseProvider(ctx)
@@ -51,29 +56,62 @@ object PlaybackController {
         mediaSession = session
 
         player = exo
+        exo.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (mediaItem != null && exo.currentMediaItemIndex >= exo.mediaItemCount - 2) {
+                    appendSurah(exo)
+                }
+            }
+        })
     }
 
-    fun load(tracks: List<TrackArg>, startIndex: Int, positionMs: Long, volume: Float, infiniteRepeat: Boolean) {
+    fun load(args: LoadArgs) {
         val p = player ?: return
-        val items = tracks.map { t ->
-            MediaItem.Builder()
-                .setUri(t.url)
-                .setMediaId(t.id ?: t.url)
-                .setMediaMetadata(
-                    androidx.media3.common.MediaMetadata.Builder()
-                        .setTitle(t.title)
-                        .setArtist(t.artist)
-                        .build()
-                )
-                .build()
+        require(args.repeat in setOf(0, 1, 2, 3, 5))
+        val host = when (args.language) {
+            "arabic" -> "quranapiar.sayed.app"
+            "bengali" -> "quranapibn.sayed.app"
+            "english" -> "quranapien.sayed.app"
+            else -> error("Unsupported audio language")
         }
-        if (items.isEmpty()) return
-        val idx = startIndex.coerceIn(0, items.size - 1)
-        p.repeatMode = if (infiniteRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-        p.volume = volume.coerceIn(0f, 1f)
-        p.setMediaItems(items, idx, positionMs.coerceAtLeast(0))
+        val items = args.tracks.map { item(it.surah, it.ayah, it.title, host, args.language) }
+        settings = args
+        upcoming.clear()
+        upcoming.addAll(args.followUp.filter { it.id in 1..114 && it.ayahCount in 1..286 })
+        p.playWhenReady = args.autoPlay
+        p.repeatMode = if (args.infiniteRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        p.volume = args.volume.coerceIn(0f, 1f)
+        p.setMediaItems(items, args.startIndex, args.positionMs.coerceAtLeast(0))
+        if (p.mediaItemCount == items.size) appendSurah(p)
         p.prepare()
-        p.play()
+    }
+
+    private fun appendSurah(p: ExoPlayer) {
+        val args = settings ?: return
+        val surah = upcoming.removeFirstOrNull() ?: return
+        val host = p.currentMediaItem?.mediaMetadata?.extras?.getString("host") ?: return
+        val firstAyah = if (args.showBismillah && surah.id != 9) 0 else 1
+        val items = (firstAyah..surah.ayahCount).flatMap { ayah ->
+            val clip = item(surah.id, ayah, "${surah.name} · ${args.ayahLabel} $ayah", host, args.language)
+            List(args.repeat.coerceAtLeast(1)) { clip }
+        }
+        p.addMediaItems(items)
+    }
+
+    private fun item(surah: Int, ayah: Int, title: String, host: String, language: String): MediaItem {
+        require(surah in 1..114 && ayah in 0..286)
+        val relativePath = "audio/$surah/$surah-$ayah.mp3"
+        val local = downloads.resolve("$language/$relativePath")
+        val source = if (local.isFile && local.length() > 0) Uri.fromFile(local)
+            else Uri.parse("https://$host/$relativePath")
+        return MediaItem.Builder().setUri(source)
+            .setMediaId("$surah:$ayah:$language")
+            .setMediaMetadata(MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist("Bangla Quran Audio")
+                .setExtras(android.os.Bundle().apply { putString("host", host) })
+                .build())
+            .build()
     }
 
     fun play() {
@@ -86,6 +124,8 @@ object PlaybackController {
     fun seek(positionMs: Long) { player?.seekTo(positionMs) }
     fun setVolume(volume: Float) { player?.volume = volume.coerceIn(0f, 1f) }
     fun stop() {
+        upcoming.clear()
+        settings = null
         player?.stop()
         player?.clearMediaItems()
     }
@@ -107,6 +147,8 @@ object PlaybackController {
     }
 
     fun release() {
+        upcoming.clear()
+        settings = null
         mediaSession?.release()
         mediaSession = null
         player?.release()

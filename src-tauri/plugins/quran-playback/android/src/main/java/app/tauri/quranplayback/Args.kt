@@ -4,10 +4,16 @@ import app.tauri.annotation.InvokeArg
 
 @InvokeArg
 class TrackArg {
-    var url: String = ""
-    var title: String? = null
-    var artist: String? = null
-    var id: String? = null
+    var surah: Int = 0
+    var ayah: Int = 0
+    var title: String = ""
+}
+
+@InvokeArg
+class SurahArg {
+    var id: Int = 0
+    var ayahCount: Int = 0
+    var name: String = ""
 }
 
 @InvokeArg
@@ -17,6 +23,12 @@ class LoadArgs {
     var positionMs: Long = 0
     var volume: Float = 1f
     var infiniteRepeat: Boolean = false
+    var autoPlay: Boolean = true
+    var followUp: List<SurahArg> = emptyList()
+    var language: String = "arabic"
+    var showBismillah: Boolean = true
+    var repeat: Int = 1
+    var ayahLabel: String = "Ayah"
 }
 
 @InvokeArg
