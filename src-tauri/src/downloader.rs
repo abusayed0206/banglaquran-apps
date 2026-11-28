@@ -134,7 +134,7 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
 
 async fn download_file(url: &str, local_path: &std::path::Path) -> Result<(), String> {
     if local_path.exists() { return Ok(()); }
-    let res = GLOBAL_CLIENT.get(url).send().await
+    let res = GLOBAL_CLIENT.get(url).timeout(std::time::Duration::from_secs(25)).send().await
         .and_then(reqwest::Response::error_for_status)
         .map_err(|e| e.to_string())?;
     let bytes = res.bytes().await.map_err(|e| e.to_string())?;
@@ -183,82 +183,6 @@ fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, St
 }
 
 #[tauri::command]
-pub async fn preload_ayahs_media(
-    app: AppHandle, 
-    surah_id: u32, 
-    start_ayah: u32, 
-    count: u32, 
-    scripts: Vec<String>, 
-    audio_lang: String
-) -> Result<(), String> {
-    let mut urls = vec![];
-    let end_ayah = start_ayah + count;
-    
-    for ayah_num in start_ayah..=end_ayah {
-        #[cfg(not(target_os = "android"))]
-        {
-        let audio_rel = format!("/audio/{}/{}-{}.mp3", surah_id, surah_id, ayah_num);
-        let audio_domain = match audio_lang.as_str() {
-            "english" => "https://quranapien.sayed.app",
-            "bengali" => "https://quranapibn.sayed.app",
-            _ => "https://quranapiar.sayed.app",
-        };
-        urls.push((audio_lang.clone(), format!("{}{}", audio_domain, audio_rel), audio_rel));
-        }
-        #[cfg(target_os = "android")]
-        let _ = &audio_lang;
-        
-        // Scripts
-        for script in &scripts {
-            let img_rel = match script.as_str() {
-                "arabicP" => format!("/images/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "bengaliP" => format!("/images/bengaliP/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "bengaliT" => format!("/images/bengaliT/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "englishP" => format!("/images/englishP/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "englishT" => format!("/images/englishT/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                _ => continue,
-            };
-            
-            let img_domain = match script.as_str() {
-                "englishP" | "englishT" => "https://quranapien.sayed.app",
-                "bengaliP" | "bengaliT" => "https://quranapibn.sayed.app",
-                _ => "https://quranapiar.sayed.app",
-            };
-            
-            let lang = match script.as_str() {
-                "englishP" | "englishT" => "english",
-                "bengaliP" | "bengaliT" => "bengali",
-                _ => "arabic",
-            };
-            
-            urls.push((lang.to_string(), format!("{}{}", img_domain, img_rel), img_rel));
-        }
-    }
-
-    let semaphore = PLAYBACK_PERMITS.clone();
-    let mut tasks = vec![];
-
-    for (lang, full_url, rel_path) in urls {
-        let app_clone = app.clone();
-        let sem_clone = semaphore.clone();
-        
-        tasks.push(tauri::async_runtime::spawn(async move {
-            let _permit = sem_clone.acquire().await;
-            let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
-            if !data_path.exists() {
-                let cache_path = get_local_path(&app_clone, true, &lang, &rel_path);
-                if !cache_path.exists() {
-                    let _ = download_file(&full_url, &cache_path).await;
-                }
-            }
-        }));
-    }
-    
-    // We don't wait for tasks to finish, let them run in the background!
-    Ok(())
-}
-
-#[tauri::command]
 pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> {
     let url = format!("https://quranapibn.sayed.app/json/{}.json", surah_id);
     let data_dir = get_data_dir(&app);
@@ -271,9 +195,6 @@ pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> 
         tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
         text
     };
-
-    // Background caching has been removed from get_surah to prevent rate limiting.
-    // Media caching is now done sequentially via preload_ayahs_media command.
 
     let mut json: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if let Value::Array(ref mut ayahs) = json {
@@ -426,20 +347,35 @@ pub async fn delete_surah_media(app: AppHandle, surah_id: u32) -> Result<(), Str
 }
 
 #[tauri::command]
-pub async fn ensure_media_downloaded(app: AppHandle, url: String, lang: String, rel_path: String) -> Result<String, String> {
-    let data_path = get_local_path(&app, false, &lang, &rel_path);
-    if data_path.exists() {
-        return Ok(data_path.to_string_lossy().to_string());
+pub async fn cache_ayah_media(
+    app: AppHandle,
+    surah_id: u32,
+    ayah: u32,
+    variant: String,
+) -> Result<String, String> {
+    if !(1..=114).contains(&surah_id) || ayah > 286 {
+        return Err("Invalid ayah".into());
     }
-    
-    let cache_path = get_local_path(&app, true, &lang, &rel_path);
-    if cache_path.exists() {
-        return Ok(cache_path.to_string_lossy().to_string());
+    let (lang, host, folder, extension) = match variant.as_str() {
+        "arabic" => ("arabic", "quranapiar.sayed.app", "audio", "mp3"),
+        "bengali" => ("bengali", "quranapibn.sayed.app", "audio", "mp3"),
+        "english" => ("english", "quranapien.sayed.app", "audio", "mp3"),
+        "arabicP" | "arabicT" => ("arabic", "quranapiar.sayed.app", "images", "png"),
+        "bengaliP" => ("bengali", "quranapibn.sayed.app", "images/bengaliP", "png"),
+        "bengaliT" => ("bengali", "quranapibn.sayed.app", "images/bengaliT", "png"),
+        "englishP" => ("english", "quranapien.sayed.app", "images/englishP", "png"),
+        "englishT" => ("english", "quranapien.sayed.app", "images/englishT", "png"),
+        _ => return Err("Unsupported media variant".into()),
+    };
+    let relative = format!("{folder}/{surah_id}/{surah_id}-{ayah}.{extension}");
+    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+        return Ok(path.to_string_lossy().into_owned());
     }
-    
-    // Not found locally, download it on demand
-    let _permit = PLAYBACK_PERMITS.acquire().await;
-    download_file(&url, &cache_path).await?;
-    
-    Ok(cache_path.to_string_lossy().to_string())
+    let _permit = PLAYBACK_PERMITS.acquire().await.map_err(|e| e.to_string())?;
+    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+        return Ok(path.to_string_lossy().into_owned());
+    }
+    let path = get_local_path(&app, true, lang, &relative);
+    download_file(&format!("https://{host}/{relative}"), &path).await?;
+    Ok(path.to_string_lossy().into_owned())
 }

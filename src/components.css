@@ -1,7 +1,7 @@
 /* Header Styles */
 .site-header {
   position: fixed;
-  top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  top: calc(var(--header-gap) + env(safe-area-inset-top, 0px));
   left: var(--space-4);
   right: var(--space-4);
   max-width: var(--max-w);
@@ -18,7 +18,6 @@
 
 @media (max-width: 640px) {
   .site-header {
-    top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
     left: var(--space-2);
     right: var(--space-2);
     border-radius: var(--radius-xl);

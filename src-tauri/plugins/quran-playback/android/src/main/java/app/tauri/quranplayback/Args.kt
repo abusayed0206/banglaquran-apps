@@ -25,7 +25,7 @@ class LoadArgs {
     var infiniteRepeat: Boolean = false
     var autoPlay: Boolean = true
     var followUp: List<SurahArg> = emptyList()
-    var language: String = "arabic"
+    var languages: List<String> = listOf("arabic")
     var showBismillah: Boolean = true
     var repeat: Int = 1
     var ayahLabel: String = "Ayah"

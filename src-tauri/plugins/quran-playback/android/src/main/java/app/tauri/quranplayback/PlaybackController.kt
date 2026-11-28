@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -18,6 +19,8 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.inspector.MetadataRetriever
 import androidx.media3.session.MediaSession
 import java.io.File
 
@@ -32,6 +35,11 @@ object PlaybackController {
     private var cache: SimpleCache? = null
     private var settings: LoadArgs? = null
     private val upcoming = ArrayDeque<SurahArg>()
+    private lateinit var mediaSourceFactory: DefaultMediaSourceFactory
+    private val clipDurations = mutableMapOf<String, Long>()
+    private val durationProbes = mutableMapOf<String, MetadataRetriever>()
+    private val failedProbes = mutableSetOf<String>()
+    private val groupSize get() = settings?.languages?.size ?: 1
     private val saveProgress = object : Runnable {
         override fun run() {
             rememberPosition()
@@ -55,7 +63,10 @@ object PlaybackController {
             .setCache(cache!!)
             .setUpstreamDataSourceFactory(upstream)
 
-        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, cacheDataSourceFactory))
+        mediaSourceFactory = DefaultMediaSourceFactory(
+            DefaultDataSource.Factory(ctx, cacheDataSourceFactory),
+            DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true),
+        )
 
         val exo = ExoPlayer.Builder(ctx)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -65,7 +76,20 @@ object PlaybackController {
             .build()
         exo.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
 
-        val sessionBuilder = MediaSession.Builder(ctx, exo)
+        val sessionPlayer = object : ForwardingPlayer(exo) {
+            override fun seekToNext() = seekToNextMediaItem()
+            override fun seekToPrevious() = seekToPreviousMediaItem()
+            override fun seekToNextMediaItem() {
+                val next = groupStart(exo) + groupSize
+                if (next < exo.mediaItemCount) exo.seekToDefaultPosition(next)
+            }
+            override fun seekToPreviousMediaItem() {
+                if (exo.mediaItemCount > 0) {
+                    exo.seekToDefaultPosition((groupStart(exo) - groupSize).coerceAtLeast(0))
+                }
+            }
+        }
+        val sessionBuilder = MediaSession.Builder(ctx, sessionPlayer)
         ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { launchIntent ->
             sessionBuilder.setSessionActivity(PendingIntent.getActivity(
                 ctx, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -81,6 +105,7 @@ object PlaybackController {
                     appendSurah(exo)
                 }
                 rememberPosition()
+                if (mediaItem != null) probeGroupDurations(exo)
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 main.removeCallbacks(saveProgress)
@@ -99,48 +124,55 @@ object PlaybackController {
     fun load(args: LoadArgs) {
         val p = player ?: return
         require(args.repeat in setOf(0, 1, 2, 3, 5))
-        val host = when (args.language) {
-            "arabic" -> "quranapiar.sayed.app"
-            "bengali" -> "quranapibn.sayed.app"
-            "english" -> "quranapien.sayed.app"
-            else -> error("Unsupported audio language")
+        require(args.languages.isNotEmpty() && args.languages.distinct() == args.languages)
+        val items = args.tracks.flatMap { track ->
+            args.languages.map { item(track.surah, track.ayah, track.title, it) }
         }
-        val items = args.tracks.map { item(it.surah, it.ayah, it.title, host, args.language) }
+        require(args.startIndex in items.indices)
+        clearDurationProbes()
         settings = args
         upcoming.clear()
         upcoming.addAll(args.followUp.filter { it.id in 1..114 && it.ayahCount in 1..286 })
         p.playWhenReady = args.autoPlay
-        p.repeatMode = if (args.infiniteRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        p.repeatMode = if (args.infiniteRepeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         p.volume = args.volume.coerceIn(0f, 1f)
         p.setMediaItems(items, args.startIndex, args.positionMs.coerceAtLeast(0))
         if (p.mediaItemCount == items.size) appendSurah(p)
         p.prepare()
+        probeGroupDurations(p)
     }
 
     private fun appendSurah(p: ExoPlayer) {
         val args = settings ?: return
         val surah = upcoming.removeFirstOrNull() ?: return
-        val host = p.currentMediaItem?.mediaMetadata?.extras?.getString("host") ?: return
         val firstAyah = if (args.showBismillah && surah.id != 9) 0 else 1
         val items = (firstAyah..surah.ayahCount).flatMap { ayah ->
-            val clip = item(surah.id, ayah, "${surah.name} · ${args.ayahLabel} $ayah", host, args.language)
-            List(args.repeat.coerceAtLeast(1)) { clip }
+            val clips = args.languages.map { language ->
+                item(surah.id, ayah, "${surah.name} · ${args.ayahLabel} $ayah", language)
+            }
+            List(args.repeat.coerceAtLeast(1)) { clips }.flatten()
         }
         p.addMediaItems(items)
     }
 
-    private fun item(surah: Int, ayah: Int, title: String, host: String, language: String): MediaItem {
+    private fun item(surah: Int, ayah: Int, title: String, language: String): MediaItem {
         require(surah in 1..114 && ayah in 0..286)
+        val host = when (language) {
+            "arabic" -> "quranapiar.sayed.app"
+            "bengali" -> "quranapibn.sayed.app"
+            "english" -> "quranapien.sayed.app"
+            else -> error("Unsupported audio language")
+        }
         val relativePath = "audio/$surah/$surah-$ayah.mp3"
-        val local = downloads.resolve("$language/$relativePath")
-        val source = if (local.isFile && local.length() > 0) Uri.fromFile(local)
-            else Uri.parse("https://$host/$relativePath")
+        val relative = "$language/$relativePath"
+        val local = listOf(downloads, context.cacheDir.resolve("media_cache"))
+            .asSequence().map { it.resolve(relative) }.firstOrNull { it.isFile && it.length() > 0 }
+        val source = local?.let(Uri::fromFile) ?: Uri.parse("https://$host/$relativePath")
         return MediaItem.Builder().setUri(source)
             .setMediaId("$surah:$ayah:$language")
             .setMediaMetadata(MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist("Bangla Quran")
-                .setExtras(android.os.Bundle().apply { putString("host", host) })
                 .build())
             .build()
     }
@@ -152,10 +184,76 @@ object PlaybackController {
         p.play()
     }
     fun pause() { player?.pause() }
-    fun seek(positionMs: Long) { player?.seekTo(positionMs) }
+    private fun groupStart(p: ExoPlayer): Int =
+        p.currentMediaItemIndex / groupSize * groupSize
+
+    private fun recordCurrentDuration(p: ExoPlayer) {
+        val id = p.currentMediaItem?.mediaId ?: return
+        if (p.duration > 0) clipDurations[id] = p.duration
+    }
+
+    private fun probeGroupDurations(p: ExoPlayer) {
+        if (groupSize == 1 || p.mediaItemCount == 0) return
+        recordCurrentDuration(p)
+        val start = groupStart(p)
+        val items = (start until minOf(start + groupSize * 2, p.mediaItemCount))
+            .map { p.getMediaItemAt(it) }
+        val wanted = items.map { it.mediaId }.toSet()
+        for (id in durationProbes.keys.toList()) {
+            if (id !in wanted) durationProbes.remove(id)?.close()
+        }
+        for (item in items) {
+            val id = item.mediaId
+            if (id == p.currentMediaItem?.mediaId || id in clipDurations ||
+                id in durationProbes || id in failedProbes) continue
+            val retriever = MetadataRetriever.Builder(context, item)
+                .setMediaSourceFactory(mediaSourceFactory).build()
+            durationProbes[id] = retriever
+            val duration = retriever.retrieveDurationUs()
+            duration.addListener({
+                if (durationProbes[id] === retriever) {
+                    durationProbes.remove(id)
+                    val micros = runCatching { duration.get() }.getOrDefault(C.TIME_UNSET)
+                    if (micros > 0) clipDurations[id] = micros / 1000
+                    else failedProbes.add(id)
+                    retriever.close()
+                }
+            }, { task -> main.post(task) })
+        }
+    }
+
+    private fun clearDurationProbes() {
+        val probes = durationProbes.values.toList()
+        durationProbes.clear()
+        probes.forEach { it.close() }
+        failedProbes.clear()
+    }
+
+    private fun groupDurations(p: ExoPlayer): List<Long> {
+        recordCurrentDuration(p)
+        val start = groupStart(p)
+        return (start until minOf(start + groupSize, p.mediaItemCount)).map { index ->
+            clipDurations[p.getMediaItemAt(index).mediaId] ?: 0L
+        }
+    }
+
+    fun seek(positionMs: Long) {
+        val p = player ?: return
+        val durations = groupDurations(p)
+        if (durations.isEmpty() || durations.any { it <= 0 }) return
+        var remaining = positionMs.coerceIn(0L, durations.sum())
+        for ((index, duration) in durations.withIndex()) {
+            if (remaining < duration || index == durations.lastIndex) {
+                p.seekTo(groupStart(p) + index, remaining)
+                return
+            }
+            remaining -= duration
+        }
+    }
     fun setVolume(volume: Float) { player?.volume = volume.coerceIn(0f, 1f) }
     fun stop() {
         upcoming.clear()
+        clearDurationProbes()
         settings = null
         player?.stop()
         player?.clearMediaItems()
@@ -167,11 +265,14 @@ object PlaybackController {
             return PlaybackSnapshot(false, false, 0L, 0L, null, null)
         }
         val item = p.currentMediaItem
+        val durations = groupDurations(p)
+        val offset = durations.take(p.currentMediaItemIndex - groupStart(p)).sum()
         return PlaybackSnapshot(
             isPlaying = p.isPlaying,
             buffering = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING,
-            positionMs = p.currentPosition,
-            durationMs = if (p.duration == C.TIME_UNSET) 0L else p.duration,
+            positionMs = offset + p.currentPosition,
+            durationMs = if (durations.all { it > 0 }) durations.sum() else 0L,
+            clipPositionMs = p.currentPosition,
             trackId = item?.mediaId,
             error = p.playerError?.errorCodeName,
         )
@@ -196,6 +297,7 @@ object PlaybackController {
         rememberPosition()
         main.removeCallbacks(saveProgress)
         upcoming.clear()
+        clearDurationProbes()
         settings = null
         mediaSession?.release()
         mediaSession = null
@@ -203,5 +305,6 @@ object PlaybackController {
         player = null
         cache?.release()
         cache = null
+        clipDurations.clear()
     }
 }

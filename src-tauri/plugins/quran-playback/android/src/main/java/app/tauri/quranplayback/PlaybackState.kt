@@ -8,7 +8,8 @@ data class PlaybackSnapshot(
     val positionMs: Long,
     val durationMs: Long,
     val trackId: String?,
-    val error: String?
+    val error: String?,
+    val clipPositionMs: Long = 0,
 ) {
     fun toJSObject(): JSObject {
         val o = JSObject()
@@ -16,6 +17,7 @@ data class PlaybackSnapshot(
         o.put("buffering", buffering)
         o.put("positionMs", positionMs)
         o.put("durationMs", durationMs)
+        o.put("clipPositionMs", clipPositionMs)
         o.put("trackId", trackId)
         o.put("error", error)
         return o

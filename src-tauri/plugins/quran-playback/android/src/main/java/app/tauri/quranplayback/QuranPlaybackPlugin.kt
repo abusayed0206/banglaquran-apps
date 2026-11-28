@@ -30,7 +30,6 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun load(invoke: Invoke) = withPlayer(invoke) {
         val args = invoke.parseArgs(LoadArgs::class.java)
-        require(args.startIndex in args.tracks.indices)
         PlaybackController.ensure(activity.applicationContext)
         // Android 12+ blocks background service starts. The player lives in this
         // process, so let playback continue even if the service cannot be started

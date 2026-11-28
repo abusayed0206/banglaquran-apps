@@ -104,7 +104,7 @@
   <main id="app-content">
     
     <!-- HOME SCREEN (Grid & Search directly) -->
-    <div id="screen-home" class="screen active" style="padding-top: calc(var(--header-h) + var(--space-4));">
+    <div id="screen-home" class="screen active">
       <section class="surahs-section" id="surahs">
         <div class="container">
           <div class="toolbar glass" role="search">
@@ -127,7 +127,7 @@
     </div>
 
     <!-- SURAH DETAILS SCREEN (Hidden initially) -->
-    <div id="screen-surah" class="screen" style="display: none; padding-top: calc(var(--header-h) + var(--space-4));">
+    <div id="screen-surah" class="screen" style="display: none;">
       
       <div class="container surah-body">
         
@@ -206,7 +206,7 @@
     </div>
 
     <!-- ABOUT SCREEN -->
-    <div id="screen-about" class="screen" style="display: none; padding-top: calc(var(--header-h) + var(--space-6));">
+    <div id="screen-about" class="screen" style="display: none;">
       <div class="container page-container" style="max-width: 600px; margin: 0 auto;">
         <div class="page-header" style="text-align: center; margin-bottom: var(--space-8);">
           <h1 class="page-title font-bengali" id="about-title" style="font-size: 2.5rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">সম্পর্কে</h1>
@@ -259,7 +259,7 @@
     </div>
     
     <!-- ACK SCREEN -->
-    <div id="screen-ack" class="screen" style="display: none; padding-top: calc(var(--header-h) + var(--space-6));">
+    <div id="screen-ack" class="screen" style="display: none;">
       <div class="container page-container">
         <div class="page-header" style="text-align: center; margin-bottom: var(--space-8);">
           <h1 class="page-title font-bengali" id="ack-title" style="font-size: 2rem; font-weight: 700; color: var(--color-gold); margin-bottom: var(--space-2);">স্বীকৃতি</h1>
@@ -327,15 +327,15 @@
       <!-- Audio Language -->
       <div class="setting-group">
         <h3 class="setting-label">অডিও ভাষা</h3>
-        <div class="setting-options audio-options" role="group">
-          <label class="option-chip active" data-audio="arabic">
-            <input type="radio" name="audioLang" value="arabic" checked /> <span class="setting-text">আরবি</span>
+        <div class="multi-options audio-options" role="group">
+          <label class="check-chip" data-audio="arabic">
+            <input type="checkbox" name="audioLang" value="arabic" checked /> <span class="setting-text">আরবি</span>
           </label>
-          <label class="option-chip" data-audio="bengali">
-            <input type="radio" name="audioLang" value="bengali" /> <span class="setting-text">বাংলা</span>
+          <label class="check-chip" data-audio="bengali">
+            <input type="checkbox" name="audioLang" value="bengali" /> <span class="setting-text">বাংলা</span>
           </label>
-          <label class="option-chip" data-audio="english">
-            <input type="radio" name="audioLang" value="english" /> <span class="setting-text">English</span>
+          <label class="check-chip" data-audio="english">
+            <input type="checkbox" name="audioLang" value="english" /> <span class="setting-text">English</span>
           </label>
         </div>
       </div>

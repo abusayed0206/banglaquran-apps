@@ -108,6 +108,8 @@
 
   /* Layout */
   --header-h:   64px;
+  --header-gap: var(--space-4);
+  --header-bottom: calc(env(safe-area-inset-top, 0px) + var(--header-gap) + var(--header-h));
   --player-h:   80px;
   --max-w:      1280px;
   --sidebar-w:  320px;
@@ -401,10 +403,15 @@ img, svg { display: block; max-width: 100%; }
 }
 .input::placeholder { color: var(--color-text-muted); }
 
-#screen-about,
-#screen-ack {
-  padding-top: calc(var(--header-h) + var(--space-8) + env(safe-area-inset-top, 0px)) !important;
+@media (max-width: 640px) {
+  :root { --header-gap: var(--space-2); }
 }
+
+#app-content {
+  padding-top: calc(var(--header-bottom) + var(--space-3));
+}
+
+html { scroll-padding-top: var(--header-bottom); }
 
 .dev-bio, .ack-desc {
   color: var(--color-text-muted) !important;

@@ -26,9 +26,8 @@ pub fn run() {
             downloader::download_surah_media,
             downloader::get_download_statuses,
             downloader::get_local_dirs,
-            downloader::preload_ayahs_media,
             downloader::delete_surah_media,
-            downloader::ensure_media_downloaded
+            downloader::cache_ayah_media
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

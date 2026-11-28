@@ -122,7 +122,7 @@ export function applyTranslations(lang: AppLanguage) {
     displayChips[4].querySelector('.setting-text')!.textContent = t.englishTranslation;
   }
   
-  const audioChips = document.querySelectorAll('.audio-options .option-chip');
+  const audioChips = document.querySelectorAll('.audio-options .check-chip');
   if (audioChips.length >= 3) {
     audioChips[0].querySelector('.setting-text')!.textContent = t.arabic;
     audioChips[1].querySelector('.setting-text')!.textContent = t.bengaliAudio;
