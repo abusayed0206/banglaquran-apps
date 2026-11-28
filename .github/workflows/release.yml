@@ -21,14 +21,14 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - run: npm ci
-      - run: npm run tauri -- build --ci --bundles nsis
-      - run: npm run tauri:windows:build -- --arch x64
+      - run: npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis
+      - run: npm run tauri:windows:build -- --arch x64 --runner npm
       - name: Publish Windows packages
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *.exe) +
+          $files = @(Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter *.exe) +
                    @(Get-ChildItem src-tauri/target/msix -Filter *.msixbundle)
           if ($files.Count -ne 2) { throw 'Expected one NSIS installer and one MSIX bundle' }
           $assets = $files.FullName

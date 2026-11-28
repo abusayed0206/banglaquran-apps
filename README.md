@@ -32,7 +32,7 @@ npm run tauri android dev
 ### Building for Production
 The Windows workflow publishes packages on `windows-v*` tags. Build locally with:
 - **Windows NSIS**: `npm run tauri -- build --bundles nsis`
-- **Windows MSIX**: `npm run tauri:windows:build -- --arch x64`
+- **Windows MSIX**: `npm run tauri:windows:build -- --arch x64 --runner npm`
 - **Android debug APK**: `npm run tauri -- android build --debug --apk --target aarch64`
 - **Android release AAB**: Set `ANDROID_UPLOAD_KEYSTORE` to the absolute path to your Play upload keystore and provide `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, and `ANDROID_UPLOAD_KEY_PASSWORD`. Run `npm run tauri -- android build --aab` to build for `dev.abusayed.quran`.
 
