@@ -396,7 +396,16 @@ function syncRoute(page: 'home' | 'surah' | 'about' | 'ack', id?: number) {
 // Keeps the Android back gesture, the in-app back arrow and the web history
 // on the same route model.
 function setupRouteHistory() {
+  const deepLink = location.hash.match(/^#\/surah\/(\d{1,3})$/);
   history.replaceState({ page: 'home' }, '', location.hash && location.hash !== '#' ? location.hash : '#/');
+  if (deepLink) {
+    const id = Number(deepLink[1]);
+    if (id >= 1 && id <= 114) {
+      suppressRoute = true;
+      void showSurah(id);
+      suppressRoute = false;
+    }
+  }
   window.addEventListener('popstate', (event) => {
     closeMainMenu();
     closeSettings();

@@ -1157,3 +1157,8 @@
 body.has-global-player .site-footer {
   padding-bottom: calc(var(--player-h) + var(--space-4));
 }
+
+.settings-head .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+}
