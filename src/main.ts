@@ -1088,7 +1088,7 @@ function updatePlayerInfo() {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: surahName,
       artist: ayahLabel,
-      album: 'Al Quran',
+      album: getStr('appTitle', state.settings.appLang),
       artwork: [
         { src: '/favicon.png', sizes: '96x96', type: 'image/png' }
       ]

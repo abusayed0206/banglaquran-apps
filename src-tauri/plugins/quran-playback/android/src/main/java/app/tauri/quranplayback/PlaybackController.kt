@@ -108,7 +108,7 @@ object PlaybackController {
             .setMediaId("$surah:$ayah:$language")
             .setMediaMetadata(MediaMetadata.Builder()
                 .setTitle(title)
-                .setArtist("Bangla Quran Audio")
+                .setArtist("Bangla Quran")
                 .setExtras(android.os.Bundle().apply { putString("host", host) })
                 .build())
             .build()

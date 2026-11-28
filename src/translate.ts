@@ -3,7 +3,7 @@ import { i18n, formatNumber, AppLanguage } from './i18n';
 export function applyTranslations(lang: AppLanguage) {
   const t = i18n[lang];
   document.documentElement.lang = lang;
-  document.title = `${t.appTitle} | Bangla Quran Audio`;
+  document.title = t.appTitle;
   
   const el = (id: string, text: string) => {
     const e = document.getElementById(id);
