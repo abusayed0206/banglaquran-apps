@@ -1,0 +1,165 @@
+name: Android exploratory QA
+
+# Exploratory QA of the Android build on a disposable emulator.
+#
+# The robot in pierridotite/mobile-agent-testers reads screens through uiautomator,
+# and uiautomator sees a Tauri WebView as one node with no text, so it maps nothing.
+# Its crawl is kept as a bounded control run; the real pass is qa/android_agent.py,
+# which sends a screenshot to a vision model through the OpenCode CLI (paid model
+# first, free models as fallback) and taps what the model picks.
+#
+# No phone is touched: everything runs on the emulator.
+
+on:
+  # Manual only: an exploratory run is a QA session, not a gate on every push.
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: Actions the agent may take
+        type: string
+        default: "35"
+      skip_crawler:
+        description: Skip the uiautomator control run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: dev.abusayed.quran
+
+jobs:
+  build:
+    name: Build x86_64 emulator APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: ""
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android-exploratory-x86_64
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Build emulator APK
+        run: |
+          npm run tauri -- android build --debug --apk --target x86_64 --ci
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" "$RUNNER_TEMP/quran.apk"
+          unzip -Z1 "$RUNNER_TEMP/quran.apk" | grep -q '^lib/x86_64/.*\.so$'
+          ls -l "$RUNNER_TEMP/quran.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-emulator-apk
+          path: ${{ runner.temp }}/quran.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  explore:
+    name: Drive the app and review it
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out the test suite
+        uses: actions/checkout@v7
+        with:
+          repository: pierridotite/mobile-agent-testers
+          ref: b22fa12d4720becb91f0f30f2c1b728dc1845213
+          path: suite
+          persist-credentials: false
+      - name: Check out this app
+        uses: actions/checkout@v7
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-emulator-apk
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Install QA and review dependencies
+        run: |
+          python3 -m pip install --quiet --break-system-packages --upgrade pillow || python3 -m pip install --quiet pillow
+          npm install --global --silent opencode-ai@1.19.6
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Explore the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_CONFIG_CONTENT: '{"share":"disabled","autoupdate":false}'
+          STEPS: ${{ inputs.steps || '35' }}
+          SKIP_CRAWLER: ${{ inputs.skip_crawler }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # One line on purpose: this action runs each line as its own shell.
+          script: bash app/qa/run_emulator.sh
+
+      - name: Publish findings
+        if: always()
+        run: |
+          {
+            echo "## Android exploratory QA"
+            echo
+            for report in results/android-qa/report.md results/crawler/report.md; do
+              if [[ -f "$report" ]]; then
+                echo "### $report"
+                echo
+                cat "$report"
+                echo
+              fi
+            done
+            if [[ -f results/android-qa/findings.json ]]; then
+              echo "### Crashes and recorded issues"
+              echo '```json'
+              jq '{steps, issues, crashes}' results/android-qa/findings.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bangla-quran-android-exploratory
+          path: |
+            results/android-qa
+            results/crawler
+          if-no-files-found: warn
+          retention-days: 14
