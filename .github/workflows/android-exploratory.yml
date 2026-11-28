@@ -11,8 +11,7 @@ name: Android exploratory QA
 # No phone is touched: everything runs on the emulator.
 
 on:
-  push:
-    branches: [qa/mobile-agent-testers]
+  # Manual only: an exploratory run is a QA session, not a gate on every push.
   workflow_dispatch:
     inputs:
       steps:

@@ -17,10 +17,12 @@ Usage:
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -103,9 +105,10 @@ def shrink(source, target, width):
         return image.size
 
 
-def ask(models, prompt, files=(), timeout=240, rounds=2):
+def ask(models, prompt, files=(), timeout=240, rounds=2, scratch=None):
     """One model turn, falling through the list on any failure (balance, quota, outage),
     then waiting and trying the whole list once more: free tiers have short rate limits."""
+    scratch = scratch or tempfile.mkdtemp(prefix="opencode-scratch-")
     trouble = "no model tried"
     for attempt in range(rounds):
         if attempt:
@@ -119,7 +122,8 @@ def ask(models, prompt, files=(), timeout=240, rounds=2):
             started = time.monotonic()
             try:
                 done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8",
-                                      errors="replace", timeout=timeout)
+                                      errors="replace", timeout=timeout, cwd=scratch,
+                                      env={k: v for k, v in os.environ.items() if k != "PWD"})
             except subprocess.TimeoutExpired:
                 trouble = f"{model}: no answer within {timeout}s"
                 print(f"  ! {trouble}", flush=True)
