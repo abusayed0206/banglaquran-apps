@@ -503,7 +503,7 @@ async function showSurah(id: number, autoplay = false) {
   
   const surahMeta = SURAHS.find(s => s.id === id);
   if (surahMeta) {
-    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : `সূরা ${surahMeta.bengali}`;
+    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
     detailArabic.textContent = surahMeta.arabic;
     detailBengali.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
     const placeStr = surahMeta.place === "মক্কী" ? getStr("makki", state.settings.appLang) : getStr("madani", state.settings.appLang);
@@ -579,7 +579,7 @@ async function showSurah(id: number, autoplay = false) {
 function updateSurahMetaText(id: number) {
   const surahMeta = SURAHS.find(s => s.id === id);
   if (surahMeta) {
-    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : `সূরা ${surahMeta.bengali}`;
+    topbarTitle.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
     detailBengali.textContent = state.settings.appLang === "en" ? surahMeta.english : surahMeta.bengali;
     const placeStr = surahMeta.place === "মক্কী" ? getStr("makki", state.settings.appLang) : getStr("madani", state.settings.appLang);
     detailMeta.textContent = `${getStr("surahNoLabel", state.settings.appLang)} ${formatNumber(id, state.settings.appLang)} • ${placeStr} • ${formatNumber(surahMeta.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}`;
