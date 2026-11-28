@@ -21,6 +21,7 @@ export function applyTranslations(lang: AppLanguage) {
   
   setAria('main-menu-trigger', t.menuAria);
   setAria('nav-back', t.backAria);
+  setAria('surah-list-trigger', t.selectSurah);
   setAria('settings-trigger', t.settingsAria);
   setAria('theme-toggle', t.themeToggleAria);
   setAria('topbar-download', t.downloadAria);

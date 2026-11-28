@@ -1453,13 +1453,20 @@ function setupMainMenu() {
 }
 
 function closeMainMenu() {
-  setPanelOpen(mainMenuPanel, false, mainMenuTrigger, $('main-menu-close'));
-  setPanelOpen(surahListPanel, false, mainMenuTrigger, surahListClose);
+  const trigger = siteHeader.dataset.page === 'surah' ? $('surah-list-trigger') : mainMenuTrigger;
+  setPanelOpen(mainMenuPanel, false, trigger, $('main-menu-close'));
+  setPanelOpen(surahListPanel, false, trigger, surahListClose);
   mainMenuOverlay.classList.remove('visible');
 }
 
 function setupSurahListMenu() {
   surahListClose.addEventListener('click', closeMainMenu);
+  $('surah-list-trigger').addEventListener('click', () => {
+    setPanelOpen(surahListPanel, true, $('surah-list-trigger'), surahListClose);
+    mainMenuOverlay.classList.add('visible');
+    const active = surahMenuListContainer.querySelector('.surah-menu-item.active');
+    if (active) active.scrollIntoView({ block: 'center' });
+  });
   const renderList = (query: string) => {
     surahMenuListContainer.innerHTML = '';
     const filtered = SURAHS.filter(s => 
