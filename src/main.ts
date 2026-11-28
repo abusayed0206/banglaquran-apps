@@ -356,7 +356,11 @@ async function init() {
   
   listen<string>("download_progress", (event) => {
     if (downloadProgressContainer.style.display !== "none") {
-      downloadProgressText.textContent = event.payload;
+      const lang = state.settings.appLang;
+      const progress = event.payload.match(/(\d+)\s+of\s+(\d+)/);
+      downloadProgressText.textContent = progress
+        ? `${getStr('downloadingAsset', lang)} ${formatNumber(Number(progress[1]), lang)}/${formatNumber(Number(progress[2]), lang)}`
+        : event.payload;
     }
   });
 }
