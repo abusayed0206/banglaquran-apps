@@ -2,6 +2,8 @@ import { i18n, formatNumber, AppLanguage } from './i18n';
 
 export function applyTranslations(lang: AppLanguage) {
   const t = i18n[lang];
+  document.documentElement.lang = lang;
+  document.title = t.appTitle;
   
   const el = (id: string, text: string) => {
     const e = document.getElementById(id);
@@ -10,7 +12,7 @@ export function applyTranslations(lang: AppLanguage) {
   
   el('topbar-title', t.appTitle);
   
-  el('lang-indicator', lang === 'en' ? 'বাংলা' : 'English');
+  el('lang-indicator', lang === 'en' ? 'বাং' : 'EN');
   
   const setAria = (id: string, text: string) => {
     const e = document.getElementById(id);
@@ -18,7 +20,8 @@ export function applyTranslations(lang: AppLanguage) {
   };
   
   setAria('main-menu-trigger', t.menuAria);
-  setAria('btn-go-home', t.homeAria);
+  setAria('nav-back', t.backAria);
+  setAria('surah-list-trigger', t.selectSurah);
   setAria('settings-trigger', t.settingsAria);
   setAria('theme-toggle', t.themeToggleAria);
   setAria('topbar-download', t.downloadAria);
@@ -70,19 +73,12 @@ export function applyTranslations(lang: AppLanguage) {
   el('about-subtitle', t.aboutSubtitle);
   const bio = document.getElementById('dev-bio');
   if (bio) bio.innerHTML = t.devBio;
-  const devLinks = document.querySelectorAll('.dev-link');
-  if (devLinks.length >= 5) {
-    devLinks[0].childNodes[1].textContent = ' ' + t.personalWebsite;
-    devLinks[1].childNodes[1].textContent = ' ' + t.appCatalog;
-    devLinks[2].childNodes[1].textContent = ' ' + t.linkedin;
-    devLinks[3].childNodes[1].textContent = ' ' + t.github;
-    devLinks[4].childNodes[1].textContent = ' ' + t.contact;
-  }
+  const devLinks = [t.personalWebsite, t.appCatalog, t.linkedin, t.github, t.contact];
+  document.querySelectorAll('.dev-link-label').forEach((label, index) => {
+    label.textContent = devLinks[index];
+  });
   
   // Ack screen
-  el('ack-title', t.ackTitle);
-  el('ack-subtitle', t.ackSubtitle);
-  
   el('ack-title', t.ackTitle);
   el('ack-subtitle', t.ackSubtitle);
   el('ack-intro', t.ackIntro);
@@ -126,7 +122,7 @@ export function applyTranslations(lang: AppLanguage) {
     displayChips[4].querySelector('.setting-text')!.textContent = t.englishTranslation;
   }
   
-  const audioChips = document.querySelectorAll('.audio-options .option-chip');
+  const audioChips = document.querySelectorAll('.audio-options .check-chip');
   if (audioChips.length >= 3) {
     audioChips[0].querySelector('.setting-text')!.textContent = t.arabic;
     audioChips[1].querySelector('.setting-text')!.textContent = t.bengaliAudio;

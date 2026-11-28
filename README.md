@@ -13,14 +13,14 @@ An offline-capable, cross-platform application for reading and listening to the 
 ## Development Setup
 
 ### Prerequisites
-1. **Node.js**: Install LTS (v20+).
+1. **Node.js**: Install the current LTS release.
 2. **Rust**: Install via `rustup`.
-3. **Android Studio**: Required for Android builds. Ensure `ANDROID_HOME` and `NDK_HOME` environment variables are properly set in your system.
+3. **Android Studio**: Install Android SDK 37, build tools 37.0.0, and NDK 29. Set `ANDROID_HOME` to the SDK and `NDK_HOME` to the installed NDK. Use JDK 21 for the Gradle build.
 
 ### Running Locally
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Run desktop version in development mode
 npm run tauri dev
@@ -30,10 +30,15 @@ npm run tauri android dev
 ```
 
 ### Building for Production
-The CI/CD pipeline (via GitHub Actions) is optimized to auto-publish releases on new tags. If you need to build manually:
-- **Windows**: `npm run tauri build --bundles nsis,msix`
-- **Android**: `npm run tauri android build --apk`
+The Windows workflow publishes packages on `windows-v*` tags. Build locally with:
+- **Windows NSIS**: `npm run tauri -- build --bundles nsis`
+- **Windows MSIX**: `npm run tauri:windows:build -- --arch x64 --runner npm`
+- **Android debug APK**: `npm run tauri -- android build --debug --apk --target aarch64`
+- **Android release AAB**: Set `ANDROID_UPLOAD_KEYSTORE` to the absolute path to your Play upload keystore and provide `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, and `ANDROID_UPLOAD_KEY_PASSWORD`. Run `npm run tauri -- android build --aab` to build for `dev.abusayed.quran`.
+
+The Android workflow builds a phone-test APK on pull requests. CI and local debug builds share `src-tauri/gen/android/keystore/debug.keystore`, so a hosted APK installs over a local one without uninstalling the app. The `android-release-candidate` label adds release bundle validation on the next push. To build a Play-signed bundle, run the Android workflow with **Sign the bundle with the Play upload key** enabled and configure the three upload password and alias values above as GitHub secrets, plus `ANDROID_UPLOAD_KEYSTORE_BASE64` for the base64-encoded keystore.
 
 ## Roadmap & Next Steps
 - **Windows (Done)**: Full release via MSIX and NSIS. Store tile assets and localizations are configured.
-- **Android (In Progress)**: The project has been initialized for Android. The next priority is refining the UI/UX for touch interactions and ensuring feature parity with the mobile view of the original Astro project.
+- **Android (Verified on a phone)**: Phones on Android 7.0 or later. Arabic, Bangla and English audio play in order per ayah behind one progress bar, downloads and offline playback continue across surahs with the screen asleep, the open reader follows auto-advance, and the reader keeps its rendered ayahs when you leave and return through the mini player.
+- **Android (Remaining)**: A Play-signed bundle (upload key secrets) and the store listing.

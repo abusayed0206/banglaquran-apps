@@ -5,18 +5,25 @@ use tauri::{AppHandle, Manager, Emitter};
 use tokio::fs as tfs;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use once_cell::sync::Lazy;
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore};
 use reqwest::Client;
 use std::sync::Arc;
 
 pub static GLOBAL_CLIENT: Lazy<Client> = Lazy::new(|| {
-    Client::builder()
+    let builder = Client::builder()
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
         .pool_idle_timeout(std::time::Duration::from_secs(90))
-        .pool_max_idle_per_host(30)
-        .build()
-        .expect("Failed to build reqwest client")
+        .pool_max_idle_per_host(30);
+
+    // The downloader uses public HTTPS endpoints and runs without a JVM verifier.
+    #[cfg(target_os = "android")]
+    let builder = builder.tls_certs_only(webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().map(|root| {
+        reqwest::Certificate::from_der(root.as_ref()).expect("Invalid bundled CA certificate")
+    }));
+
+    builder.build().expect("Failed to build reqwest client")
 });
 
 pub static BACKGROUND_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
@@ -26,6 +33,17 @@ pub static BACKGROUND_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
 pub static PLAYBACK_PERMITS: Lazy<Arc<Semaphore>> = Lazy::new(|| {
     Arc::new(Semaphore::new(15))
 });
+
+// A fixed set of locks keeps concurrent reader and download requests for the
+// same asset from issuing separate HTTP requests.
+static ASSET_LOCKS: Lazy<[Mutex<()>; 256]> =
+    Lazy::new(|| std::array::from_fn(|_| Mutex::new(())));
+
+fn asset_lock(key: impl Hash) -> &'static Mutex<()> {
+    let mut hasher = DefaultHasher::new();
+    key.hash(&mut hasher);
+    &ASSET_LOCKS[hasher.finish() as usize % ASSET_LOCKS.len()]
+}
 
 pub fn get_db_path(app: &AppHandle) -> PathBuf {
     let mut path = app.path().app_data_dir().expect("Failed to get app data dir");
@@ -126,15 +144,26 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
     Ok(map)
 }
 
-async fn download_file(url: &str, local_path: &PathBuf) -> Result<(), String> {
+async fn download_file(url: &str, local_path: &std::path::Path) -> Result<(), String> {
     if local_path.exists() { return Ok(()); }
-    if let Some(parent) = local_path.parent() {
-        fs::create_dir_all(parent).unwrap_or_default();
-    }
-    let res = GLOBAL_CLIENT.get(url).send().await.map_err(|e| e.to_string())?;
+    let res = GLOBAL_CLIENT.get(url).timeout(std::time::Duration::from_secs(25)).send().await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|e| e.to_string())?;
     let bytes = res.bytes().await.map_err(|e| e.to_string())?;
-    tfs::write(local_path, &bytes).await.map_err(|e| e.to_string())?;
-    Ok(())
+    store_media(local_path, &bytes).await
+}
+
+async fn store_media(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    let parent = path.parent().ok_or("Missing download directory")?;
+    tfs::create_dir_all(parent).await.map_err(|e| e.to_string())?;
+    let staging = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    tfs::write(staging.path(), bytes).await.map_err(|e| e.to_string())?;
+
+    match staging.persist_noclobber(path) {
+        Ok(_) => Ok(()),
+        Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, String)> {
@@ -166,95 +195,45 @@ fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, St
 }
 
 #[tauri::command]
-pub async fn preload_ayahs_media(
-    app: AppHandle, 
-    surah_id: u32, 
-    start_ayah: u32, 
-    count: u32, 
-    scripts: Vec<String>, 
-    audio_lang: String
-) -> Result<(), String> {
-    let mut urls = vec![];
-    let end_ayah = start_ayah + count;
-    
-    for ayah_num in start_ayah..=end_ayah {
-        // Audio
-        let audio_rel = format!("/audio/{}/{}-{}.mp3", surah_id, surah_id, ayah_num);
-        let audio_domain = match audio_lang.as_str() {
-            "english" => "https://quranapien.sayed.app",
-            "bengali" => "https://quranapibn.sayed.app",
-            _ => "https://quranapiar.sayed.app",
-        };
-        urls.push((audio_lang.clone(), format!("{}{}", audio_domain, audio_rel), audio_rel));
-        
-        // Scripts
-        for script in &scripts {
-            let img_rel = match script.as_str() {
-                "arabicP" => format!("/images/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "bengaliP" => format!("/images/bengaliP/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "bengaliT" => format!("/images/bengaliT/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "englishP" => format!("/images/englishP/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                "englishT" => format!("/images/englishT/{}/{}-{}.png", surah_id, surah_id, ayah_num),
-                _ => continue,
-            };
-            
-            let img_domain = match script.as_str() {
-                "englishP" | "englishT" => "https://quranapien.sayed.app",
-                "bengaliP" | "bengaliT" => "https://quranapibn.sayed.app",
-                _ => "https://quranapiar.sayed.app",
-            };
-            
-            let lang = match script.as_str() {
-                "englishP" | "englishT" => "english",
-                "bengaliP" | "bengaliT" => "bengali",
-                _ => "arabic",
-            };
-            
-            urls.push((lang.to_string(), format!("{}{}", img_domain, img_rel), img_rel));
-        }
-    }
-
-    let semaphore = PLAYBACK_PERMITS.clone();
-    let mut tasks = vec![];
-
-    for (lang, full_url, rel_path) in urls {
-        let app_clone = app.clone();
-        let sem_clone = semaphore.clone();
-        
-        tasks.push(tauri::async_runtime::spawn(async move {
-            let _permit = sem_clone.acquire().await;
-            let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
-            if !data_path.exists() {
-                let cache_path = get_local_path(&app_clone, true, &lang, &rel_path);
-                if !cache_path.exists() {
-                    let _ = download_file(&full_url, &cache_path).await;
-                }
-            }
-        }));
-    }
-    
-    // We don't wait for tasks to finish, let them run in the background!
-    Ok(())
-}
-
-#[tauri::command]
 pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> {
+    if !(1..=114).contains(&surah_id) {
+        return Err("Invalid surah".into());
+    }
     let url = format!("https://quranapibn.sayed.app/json/{}.json", surah_id);
     let data_dir = get_data_dir(&app);
     let local_path = data_dir.join(format!("surah_{}.json", surah_id));
     
-    let text = if local_path.exists() {
-        tfs::read_to_string(&local_path).await.map_err(|e| e.to_string())?
-    } else {
-        let text = GLOBAL_CLIENT.get(&url).send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
-        tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
-        text
+    let mut json: Value = {
+        let _guard = asset_lock(("surah", surah_id)).lock().await;
+        let cached = match tfs::read(&local_path).await {
+            Ok(bytes) => match serde_json::from_slice::<Vec<Value>>(&bytes) {
+                Ok(ayahs) if !ayahs.is_empty() => Some(ayahs),
+                _ => {
+                    tfs::remove_file(&local_path).await.map_err(|e| e.to_string())?;
+                    None
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(error.to_string()),
+        };
+        let ayahs = if let Some(ayahs) = cached {
+            ayahs
+        } else {
+            let bytes = GLOBAL_CLIENT.get(&url)
+                .timeout(std::time::Duration::from_secs(25))
+                .send().await
+                .and_then(reqwest::Response::error_for_status)
+                .map_err(|e| e.to_string())?
+                .bytes().await.map_err(|e| e.to_string())?;
+            let ayahs: Vec<Value> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+            if ayahs.is_empty() {
+                return Err("Empty surah".into());
+            }
+            store_media(&local_path, &bytes).await?;
+            ayahs
+        };
+        Value::Array(ayahs)
     };
-
-    // Background caching has been removed from get_surah to prevent rate limiting.
-    // Media caching is now done sequentially via preload_ayahs_media command.
-
-    let mut json: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if let Value::Array(ref mut ayahs) = json {
         for ayah in ayahs.iter_mut() {
             if let Some(ayah_num) = ayah.get("ayah").and_then(|v| v.as_u64()) {
@@ -318,41 +297,48 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
         
         tauri::async_runtime::spawn(async move {
             let _permit = sem_clone.acquire().await;
+            let _guard = asset_lock((lang.as_str(), rel_path.trim_start_matches('/'))).lock().await;
             
             let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
             if data_path.exists() {
-                let _ = tx_clone.send(1).await;
+                let _ = tx_clone.send(Ok(())).await;
                 return;
             }
             
             let cache_path = get_local_path(&app_clone, true, &lang, &rel_path);
-            if cache_path.exists() {
-                let _ = fs::copy(&cache_path, &data_path);
-            } else {
-                let _ = download_file(&full_url, &data_path).await;
-            }
-            
-            let _ = tx_clone.send(1).await;
+            let result = match tfs::read(&cache_path).await {
+                Ok(bytes) => store_media(&data_path, &bytes).await,
+                Err(_) => download_file(&full_url, &data_path).await,
+            };
+            let _ = tx_clone.send(result).await;
         });
     }
     
     drop(tx); // Close the channel
     
     let mut downloaded = 0;
-    while let Some(_) = rx.recv().await {
-        downloaded += 1;
+    let mut first_error = None;
+    while let Some(result) = rx.recv().await {
+        match result {
+            Ok(()) => downloaded += 1,
+            Err(error) => { first_error.get_or_insert(error); }
+        }
         if downloaded % 20 == 0 || downloaded == total {
             let _ = app.emit("download_progress", format!("Downloading asset {} of {}", downloaded, total));
         }
     }
-    
-    let db_path = get_db_path(&app);
-    if let Ok(conn) = Connection::open(&db_path) {
-        let _ = conn.execute(
-            "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
-            (surah_id, "full"),
-        );
+    if let Some(error) = first_error {
+        return Err(error);
     }
+    if downloaded != total || total == 0 {
+        return Err("Surah download did not complete".into());
+    }
+
+    let conn = Connection::open(get_db_path(&app)).map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
+        (surah_id, "full"),
+    ).map_err(|e| e.to_string())?;
     let _ = app.emit("download_complete", surah_id);
     
     Ok(())
@@ -399,20 +385,91 @@ pub async fn delete_surah_media(app: AppHandle, surah_id: u32) -> Result<(), Str
 }
 
 #[tauri::command]
-pub async fn ensure_media_downloaded(app: AppHandle, url: String, lang: String, rel_path: String) -> Result<String, String> {
-    let data_path = get_local_path(&app, false, &lang, &rel_path);
-    if data_path.exists() {
-        return Ok(data_path.to_string_lossy().to_string());
+pub async fn cache_ayah_media(
+    app: AppHandle,
+    surah_id: u32,
+    ayah: u32,
+    variant: String,
+) -> Result<String, String> {
+    if !(1..=114).contains(&surah_id) || ayah > 286 {
+        return Err("Invalid ayah".into());
     }
-    
-    let cache_path = get_local_path(&app, true, &lang, &rel_path);
-    if cache_path.exists() {
-        return Ok(cache_path.to_string_lossy().to_string());
+    let (lang, host, folder, extension) = match variant.as_str() {
+        "arabic" => ("arabic", "quranapiar.sayed.app", "audio", "mp3"),
+        "bengali" => ("bengali", "quranapibn.sayed.app", "audio", "mp3"),
+        "english" => ("english", "quranapien.sayed.app", "audio", "mp3"),
+        "arabicP" | "arabicT" => ("arabic", "quranapiar.sayed.app", "images", "png"),
+        "bengaliP" => ("bengali", "quranapibn.sayed.app", "images/bengaliP", "png"),
+        "bengaliT" => ("bengali", "quranapibn.sayed.app", "images/bengaliT", "png"),
+        "englishP" => ("english", "quranapien.sayed.app", "images/englishP", "png"),
+        "englishT" => ("english", "quranapien.sayed.app", "images/englishT", "png"),
+        _ => return Err("Unsupported media variant".into()),
+    };
+    let relative = format!("{folder}/{surah_id}/{surah_id}-{ayah}.{extension}");
+    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+        return Ok(path.to_string_lossy().into_owned());
     }
-    
-    // Not found locally, download it on demand
-    let _permit = PLAYBACK_PERMITS.acquire().await;
-    download_file(&url, &cache_path).await?;
-    
-    Ok(cache_path.to_string_lossy().to_string())
+    let _permit = PLAYBACK_PERMITS.acquire().await.map_err(|e| e.to_string())?;
+    let _guard = asset_lock((lang, relative.as_str())).lock().await;
+    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+        return Ok(path.to_string_lossy().into_owned());
+    }
+    let path = get_local_path(&app, true, lang, &relative);
+    download_file(&format!("https://{host}/{relative}"), &path).await?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    fn serve_once(response: &'static [u8]) -> (String, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/asset", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            drop(listener);
+            stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut reader = BufReader::new(&stream);
+            let mut line = String::new();
+            loop {
+                line.clear();
+                if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                    break;
+                }
+            }
+            stream.write_all(response).unwrap();
+        });
+        (url, server)
+    }
+
+    #[tokio::test]
+    async fn concurrent_asset_requests_share_one_http_fetch() {
+        let (url, server) = serve_once(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("asset");
+        let fetch = || async {
+            let _guard = asset_lock(("arabic", "audio/108/108-1.mp3")).lock().await;
+            download_file(&url, &path).await
+        };
+        let (first, second) = tokio::join!(fetch(), fetch());
+        first.unwrap();
+        second.unwrap();
+        server.join().unwrap();
+        download_file(&url, &path).await.unwrap();
+        assert_eq!(tfs::read(path).await.unwrap(), b"data");
+    }
+
+    #[tokio::test]
+    async fn failed_http_response_does_not_poison_cache() {
+        let (url, server) = serve_once(b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("asset");
+        assert!(download_file(&url, &path).await.is_err());
+        server.join().unwrap();
+        assert!(!path.exists());
+    }
 }

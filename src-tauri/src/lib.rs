@@ -8,8 +8,13 @@ fn greet(name: &str) -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init());
+
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_quran_playback::init());
+
+    builder
         .setup(|app| {
             downloader::init_db(app.handle()).expect("Failed to initialize database");
             Ok(())
@@ -21,9 +26,8 @@ pub fn run() {
             downloader::download_surah_media,
             downloader::get_download_statuses,
             downloader::get_local_dirs,
-            downloader::preload_ayahs_media,
             downloader::delete_surah_media,
-            downloader::ensure_media_downloaded
+            downloader::cache_ayah_media
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
