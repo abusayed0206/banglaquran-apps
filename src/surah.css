@@ -128,18 +128,21 @@
 
 .hero-play {
   padding: 0.5rem 1.5rem;
-  border-radius: 999px;
 }
 
 .hero-dl {
   display: none;
   border: 1px solid var(--color-border);
-  border-radius: 50%;
 }
 
 .hero-icon {
   border: 1px solid var(--color-border);
-  border-radius: 50%;
+}
+
+/* The mini player sits above page content, so it must never read as glass */
+.audio-player {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
 }
 
 @media (max-width: 640px) {
