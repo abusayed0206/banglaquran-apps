@@ -13,7 +13,14 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread {
             try {
                 action()
-                invoke.resolve(PlaybackController.getState().toJSObject())
+                val snapshot = PlaybackController.getState()
+                val result = snapshot.toJSObject()
+                if (snapshot.trackId == null) {
+                    val (track, position) = PlaybackController.rememberedPosition(activity.applicationContext)
+                    result.put("resumeTrackId", track)
+                    result.put("resumePositionMs", position)
+                }
+                invoke.resolve(result)
             } catch (error: Exception) {
                 invoke.reject(error.message ?: "Playback failed")
             }

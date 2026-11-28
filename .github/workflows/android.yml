@@ -2,6 +2,15 @@ name: Android
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      validate_bundle:
+        description: Build and verify a release Android App Bundle
+        type: boolean
+        default: false
+      sign_bundle:
+        description: Sign the bundle with the Play upload key
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,8 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  debug:
+  build:
+    name: Android ${{ matrix.package }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON((inputs.validate_bundle || inputs.sign_bundle || contains(github.event.pull_request.labels.*.name, 'android-release-candidate')) && '["debug","bundle"]' || '["debug"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,17 +46,75 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+          key: android-${{ matrix.package }}
       - name: Install Android SDK and NDK
         run: |
           sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
           echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: npm run tauri -- android build --debug --apk --target aarch64 --ci
+      - if: matrix.package == 'debug'
+        run: npm run tauri -- android build --debug --apk --target aarch64 --ci
       - name: Run Android unit tests
+        if: matrix.package == 'debug'
         working-directory: src-tauri/gen/android
         run: bash gradlew testDebugUnitTest
       - uses: actions/upload-artifact@v7
+        if: matrix.package == 'debug'
         with:
           name: bangla-quran-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+      - name: Build and validate the release bundle
+        if: matrix.package == 'bundle'
+        shell: bash
+        env:
+          SIGN_BUNDLE: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_bundle }}
+          UPLOAD_KEY_BASE64: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_bundle && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_bundle && secrets.ANDROID_UPLOAD_STORE_PASSWORD || '' }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_bundle && secrets.ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_bundle && secrets.ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+        run: |
+          if [[ "$SIGN_BUNDLE" == true ]]; then
+            : "${UPLOAD_KEY_BASE64:?Missing Play upload keystore}"
+            : "${ANDROID_UPLOAD_STORE_PASSWORD:?Missing Play upload store password}"
+            : "${ANDROID_UPLOAD_KEY_ALIAS:?Missing Play upload key alias}"
+            : "${ANDROID_UPLOAD_KEY_PASSWORD:?Missing Play upload key password}"
+            umask 077
+            export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/quran-upload.jks"
+            trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
+            printf '%s' "$UPLOAD_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
+          else
+            unset ANDROID_UPLOAD_STORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD
+          fi
+          npm run tauri -- android build --aab --target aarch64 --ci
+          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab')
+          [[ ${#bundles[@]} == 1 ]]
+          tool="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$tool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum --check
+          java -jar "$tool" validate --bundle="${bundles[0]}"
+          java -jar "$tool" dump config --bundle="${bundles[0]}" | grep PAGE_ALIGNMENT_16K
+          readelf="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          mapfile -t libraries < <(unzip -Z1 "${bundles[0]}" | grep -E '^base/lib/arm64-v8a/[^/]+\.so$')
+          [[ ${#libraries[@]} -gt 0 ]]
+          for library in "${libraries[@]}"; do
+            unzip -p "${bundles[0]}" "$library" > "$RUNNER_TEMP/quran-native.so"
+            mapfile -t alignments < <("$readelf" -lW "$RUNNER_TEMP/quran-native.so" | awk '$1 == "LOAD" { print $NF }')
+            [[ ${#alignments[@]} -gt 0 ]]
+            for alignment in "${alignments[@]}"; do
+              if (( alignment < 0x4000 )); then
+                echo "Native library $library has LOAD alignment $alignment"
+                exit 1
+              fi
+            done
+          done
+          if [[ "$SIGN_BUNDLE" == true ]]; then
+            jarsigner -verify "${bundles[0]}" | grep 'jar verified'
+          fi
+      - uses: actions/upload-artifact@v7
+        if: matrix.package == 'bundle'
+        with:
+          name: bangla-quran-android-bundle
+          path: src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error

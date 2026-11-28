@@ -1,7 +1,10 @@
 package app.tauri.quranplayback
 
+import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -19,17 +22,27 @@ import androidx.media3.session.MediaSession
 import java.io.File
 
 object PlaybackController {
+    private const val RESUME_PREFERENCES = "quran_playback"
+    private val main = Handler(Looper.getMainLooper())
     private lateinit var downloads: File
+    private lateinit var context: Context
     private var player: ExoPlayer? = null
     var mediaSession: MediaSession? = null
         private set
     private var cache: SimpleCache? = null
     private var settings: LoadArgs? = null
     private val upcoming = ArrayDeque<SurahArg>()
+    private val saveProgress = object : Runnable {
+        override fun run() {
+            rememberPosition()
+            if (player?.isPlaying == true) main.postDelayed(this, 5000)
+        }
+    }
 
     fun ensure(context: Context) {
         if (player != null) return
         val ctx = context.applicationContext
+        this.context = ctx
         downloads = ctx.dataDir.resolve("data")
 
         val cacheDir = File(ctx.cacheDir, "quran_playback_cache")
@@ -52,7 +65,13 @@ object PlaybackController {
             .build()
         exo.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(10_000_000L))
 
-        val session = MediaSession.Builder(ctx, exo).build()
+        val sessionBuilder = MediaSession.Builder(ctx, exo)
+        ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { launchIntent ->
+            sessionBuilder.setSessionActivity(PendingIntent.getActivity(
+                ctx, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ))
+        }
+        val session = sessionBuilder.build()
         mediaSession = session
 
         player = exo
@@ -61,6 +80,18 @@ object PlaybackController {
                 if (mediaItem != null && exo.currentMediaItemIndex >= exo.mediaItemCount - 2) {
                     appendSurah(exo)
                 }
+                rememberPosition()
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                main.removeCallbacks(saveProgress)
+                saveProgress.run()
+            }
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                rememberPosition()
             }
         })
     }
@@ -146,7 +177,24 @@ object PlaybackController {
         )
     }
 
+    fun rememberedPosition(context: Context): Pair<String?, Long> {
+        val prefs = context.getSharedPreferences(RESUME_PREFERENCES, Context.MODE_PRIVATE)
+        return prefs.getString("track", null) to prefs.getLong("position", 0)
+    }
+
+    private fun rememberPosition() {
+        val p = player ?: return
+        val item = p.currentMediaItem ?: return
+        val position = if (p.playbackState == Player.STATE_ENDED) 0 else p.currentPosition
+        context.getSharedPreferences(RESUME_PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putString("track", item.mediaId)
+            .putLong("position", position)
+            .apply()
+    }
+
     fun release() {
+        rememberPosition()
+        main.removeCallbacks(saveProgress)
         upcoming.clear()
         settings = null
         mediaSession?.release()

@@ -28,6 +28,8 @@ interface NativePlaybackState {
   durationMs: number;
   trackId?: string;
   error?: string;
+  resumeTrackId?: string;
+  resumePositionMs?: number;
 }
 
 interface NativeQueueItem {
@@ -489,7 +491,7 @@ async function showSurah(id: number, autoplay = false) {
     loadingState.hidden = true;
     ayahList.hidden = false;
     renderAyahs(state.viewAyahs);
-    if (currentPlayerSurahId === id && (state.isPlaying || nativeSnapshot?.trackId)) {
+    if (currentPlayerSurahId === id && (state.isPlaying || nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId)) {
       highlightCurrentAyah();
       setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
     }
@@ -499,7 +501,7 @@ async function showSurah(id: number, autoplay = false) {
       state.playerAyahs = state.viewAyahs;
       const startIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
       if (startIdx < state.playerAyahs.length) playAyah(startIdx);
-    } else if (!state.isPlaying && !state.isLoading && !nativeSnapshot?.trackId) {
+    } else if (!state.isPlaying && !state.isLoading && !nativeSnapshot?.trackId && !nativeSnapshot?.resumeTrackId) {
       currentPlayerSurahId = currentViewSurahId;
       state.playerAyahs = state.viewAyahs;
       state.playerIdx = (!state.settings.showBismillah && state.playerAyahs[0]?.ayah === 0) ? 1 : 0;
@@ -788,8 +790,9 @@ function queueNativeCommand(action: string, payload?: object) {
 function applyNativeState(snapshot: NativePlaybackState) {
   const previous = nativeSnapshot;
   nativeSnapshot = snapshot;
-  if (!snapshot.trackId) return;
-  const [surah, ayah] = snapshot.trackId.split(':').map(Number);
+  const track = snapshot.trackId ?? snapshot.resumeTrackId;
+  if (!track) return;
+  const [surah, ayah] = track.split(':').map(Number);
   const meta = SURAHS[surah - 1];
   if (!meta) return;
   const firstAyah = surah === 9 ? 1 : 0;
@@ -808,17 +811,19 @@ function applyNativeState(snapshot: NativePlaybackState) {
     state.playerAyahs = group;
     state.playerIdx = index;
   }
-  if (previous?.trackId !== snapshot.trackId) {
+  const trackChanged = (previous?.trackId ?? previous?.resumeTrackId) !== track;
+  if (trackChanged) {
     updatePlayerInfo();
     highlightCurrentAyah();
   }
   if (previous?.isPlaying !== snapshot.isPlaying || previous?.buffering !== snapshot.buffering ||
-      previous?.trackId !== snapshot.trackId) {
+      trackChanged) {
     setPlayState(snapshot.buffering ? 'loading' : snapshot.isPlaying ? 'playing' : 'paused');
   }
-  const pct = snapshot.durationMs ? 100 * snapshot.positionMs / snapshot.durationMs : 0;
+  const positionMs = snapshot.trackId ? snapshot.positionMs : (snapshot.resumePositionMs ?? 0);
+  const pct = snapshot.durationMs ? 100 * positionMs / snapshot.durationMs : 0;
   progressFill.style.width = expProgressFill.style.width = `${pct}%`;
-  expTimeCur.textContent = formatTime(snapshot.positionMs / 1000);
+  expTimeCur.textContent = formatTime(positionMs / 1000);
   expTimeDur.textContent = formatTime(snapshot.durationMs / 1000);
   const playButtonHint = snapshot.error ? getStr('retryPlayback', state.settings.appLang) : '';
   btnPlay.title = expBtnPlay.title = playButtonHint;
@@ -900,7 +905,9 @@ function playAyah(idx: number) {
   state.isLoading = true;
   setPlayState('loading');
   if (nativeAndroid) {
-    void playNativeAyah(idx);
+    const resumeId = `${ayah.surah}:${ayah.ayah}:${state.settings.audioLang}`;
+    const position = nativeSnapshot?.resumeTrackId === resumeId ? (nativeSnapshot.resumePositionMs ?? 0) : 0;
+    void playNativeAyah(idx, position);
     return;
   }
   const request = ++desktopPlayRequest;
