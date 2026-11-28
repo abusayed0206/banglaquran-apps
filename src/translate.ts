@@ -12,7 +12,7 @@ export function applyTranslations(lang: AppLanguage) {
   
   el('topbar-title', t.appTitle);
   
-  el('lang-indicator', lang === 'en' ? 'বাংলা' : 'English');
+  el('lang-indicator', lang === 'en' ? 'বাং' : 'EN');
   
   const setAria = (id: string, text: string) => {
     const e = document.getElementById(id);
@@ -20,7 +20,7 @@ export function applyTranslations(lang: AppLanguage) {
   };
   
   setAria('main-menu-trigger', t.menuAria);
-  setAria('btn-go-home', t.homeAria);
+  setAria('nav-back', t.backAria);
   setAria('settings-trigger', t.settingsAria);
   setAria('theme-toggle', t.themeToggleAria);
   setAria('topbar-download', t.downloadAria);

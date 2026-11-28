@@ -136,8 +136,8 @@ const screenAbout = $('screen-about');
 const screenAck = $('screen-ack');
 const surahGrid = $('surah-grid');
 const topbarTitle = $('topbar-title');
-const topbarCenter = $('topbar-center');
-const btnGoHome = $('btn-go-home');
+const siteHeader = $('site-header');
+const navBack = $('nav-back');
 const btnDownloadAll = $('topbar-download') as HTMLButtonElement;
 const themeBtn = $('theme-toggle');
 const langBtn = $('lang-toggle');
@@ -243,7 +243,7 @@ async function init() {
   // Back to home
   topbarTitle.style.cursor = 'pointer';
   topbarTitle.addEventListener('click', showHome);
-  btnGoHome.addEventListener('click', showHome);
+  navBack.addEventListener('click', showHome);
   navHomeSidebar.addEventListener('click', () => { closeMainMenu(); showHome(); });
   navAbout.addEventListener('click', () => { closeMainMenu(); showAbout(); });
   navAck.addEventListener('click', () => { closeMainMenu(); showAck(); });
@@ -373,6 +373,12 @@ function setupLangToggle() {
 }
 
 // ── Search & Filter ──────────────────────────────
+function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
+  siteHeader.dataset.page = page;
+  navBack.hidden = page === 'home';
+  mainMenuTrigger.hidden = page !== 'home';
+}
+
 function showHome() {
   viewRequest++;
   screenSurah.style.display = 'none';
@@ -380,7 +386,7 @@ function showHome() {
   screenAck.style.display = 'none';
   screenHome.style.display = 'block';
   btnDownloadAll.style.display = 'none';
-  topbarCenter.style.display = 'none';
+  setPage('home');
   topbarTitle.textContent = getStr("appTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -400,7 +406,7 @@ function showAbout() {
   screenAck.style.display = 'none';
   screenAbout.style.display = 'block';
   btnDownloadAll.style.display = 'none';
-  topbarCenter.style.display = 'flex';
+  setPage('about');
   topbarTitle.textContent = getStr("aboutTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -420,7 +426,7 @@ function showAck() {
   screenAbout.style.display = 'none';
   screenAck.style.display = 'block';
   btnDownloadAll.style.display = 'none';
-  topbarCenter.style.display = 'flex';
+  setPage('ack');
   topbarTitle.textContent = getStr("ackTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
@@ -443,7 +449,7 @@ async function showSurah(id: number, autoplay = false) {
   screenAck.style.display = 'none';
   screenSurah.style.display = 'block';
   btnDownloadAll.style.display = 'inline-flex';
-  topbarCenter.style.display = 'block';
+  setPage('surah');
   window.scrollTo(0, 0);
   audioPlayer.hidden = false;
   document.body.classList.add('has-global-player');
@@ -581,17 +587,28 @@ function updateAyahsText() {
 
 // ── Rendering Grid & Ayahs ──────────────────────────────
 function getStatusIcon(id: number) {
+  const lang = state.settings.appLang;
   if (state.downloadStatuses[id] === 'full') {
-    return `<button class="btn btn-ghost tooltip tooltip-left dl-surah-btn" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px;" data-tooltip="${getStr('downloadTooltip', state.settings.appLang)}" aria-label="${getStr('downloadTooltip', state.settings.appLang)}">
-      <svg class="status-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-    </button>`;
-  } else if (state.downloadStatuses[id] === 'downloading') {
-    return `<button class="btn btn-ghost" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px; margin-left:auto; color: var(--color-gold);" aria-label="${getStr('downloadingTooltip', state.settings.appLang)}" title="${getStr('downloadingTooltip', state.settings.appLang)}">
-      <svg class="status-icon animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+    return `<button class="card-dl is-downloaded tooltip tooltip-left" id="grid-dl-btn-${id}" data-tooltip="${getStr('downloadTooltip', lang)}" aria-label="${getStr('downloadTooltip', lang)}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
     </button>`;
   }
-  return `<button class="btn btn-ghost" id="grid-dl-btn-${id}" style="padding: 6px 18px; border-radius: 8px; min-height: 36px; margin-left:auto; opacity: 0.5;" aria-label="${getStr('downloadSurahTooltip', state.settings.appLang)}" title="${getStr('downloadSurahTooltip', state.settings.appLang)}">
-    <svg class="status-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+  if (state.downloadStatuses[id] === 'downloading') {
+    return `<button class="card-dl is-downloading" id="grid-dl-btn-${id}" aria-label="${getStr('downloadingTooltip', lang)}" title="${getStr('downloadingTooltip', lang)}">
+      <svg class="animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+    </button>`;
+  }
+  return `<button class="card-dl" id="grid-dl-btn-${id}" aria-label="${getStr('downloadSurahTooltip', lang)}" title="${getStr('downloadSurahTooltip', lang)}">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+  </button>`;
+}
+
+function playButtonMarkup(id: number): string {
+  const lang = state.settings.appLang;
+  return `<button class="card-play" data-surah="${id}" aria-label="${getStr('playSurahAria', lang)}" title="${getStr('playSurahAria', lang)}">
+    <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+    <svg class="icon-loading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;animation:spin 0.8s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
   </button>`;
 }
 
@@ -600,32 +617,35 @@ function renderGrid(surahs: typeof SURAHS) {
   surahs.forEach(surah => {
     const a = document.createElement('a');
     a.href = "#";
-    a.className = "surah-card"; // Removed 'glass' class here since it's now beautifully styled natively
+    a.className = "surah-card";
+    a.dataset.surahId = String(surah.id);
     a.innerHTML = `
       <div class="card-number">
         <div class="num-ring" aria-hidden="true"></div>
-        <span class="num-text font-bengali" style="font-size: 1.1rem; font-weight: bold; color: var(--color-gold);">${formatNumber(surah.id, state.settings.appLang)}</span>
+        <span class="num-text font-bengali" style="font-size: 1.05rem; font-weight: bold; color: var(--color-gold);">${formatNumber(surah.id, state.settings.appLang)}</span>
       </div>
-      <div class="card-info" style="flex:1;">
-        <div class="card-names" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-          <div style="display:flex; flex-direction: column;">
-            <span class="card-bengali font-bengali" style="font-size: 1.25rem; font-weight: bold;">${state.settings.appLang === 'en' ? surah.english : surah.bengali}</span>
-            <span class="card-meta" style="font-size: 0.85rem; color: var(--color-text-muted); display:flex; gap: 0.5rem; margin-top: 2px;">
-              <span class="badge ${surah.place === 'মক্কী' ? 'badge-gold' : 'badge-green'}" style="padding: 2px 6px; font-size: 0.75rem;">${surah.place === 'মক্কী' ? getStr('makki', state.settings.appLang) : getStr('madani', state.settings.appLang)}</span>
-              ${formatNumber(surah.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}
-            </span>
-          </div>
-          <span class="card-arabic" lang="ar" dir="rtl" style="font-family: 'Amiri', serif; font-size: 1.8rem; color: var(--color-text); opacity: 0.8; margin-right: 0.5rem;">${surah.arabic}</span>
+      <div class="card-info">
+        <div class="card-names">
+          <span class="card-bengali font-bengali">${state.settings.appLang === 'en' ? surah.english : surah.bengali}</span>
+          <span class="card-meta">
+            <span class="badge ${surah.place === 'মক্কী' ? 'badge-gold' : 'badge-green'}" style="padding: 2px 6px; font-size: 0.72rem;">${surah.place === 'মক্কী' ? getStr('makki', state.settings.appLang) : getStr('madani', state.settings.appLang)}</span>
+            <span style="font-size: 0.78rem;">${formatNumber(surah.ayahCount, state.settings.appLang)} ${getStr("ayahCountLabel", state.settings.appLang)}</span>
+          </span>
         </div>
       </div>
-      <div style="display:flex; align-items:center; border-left: 1px solid rgba(255,255,255,0.1); padding-left: 1rem;">
+      <span class="card-arabic" lang="ar" dir="rtl">${surah.arabic}</span>
+      <div class="card-actions">
+        ${playButtonMarkup(surah.id)}
         ${getStatusIcon(surah.id)}
       </div>
     `;
-    a.addEventListener('click', (e) => { e.preventDefault(); showSurah(surah.id); });
+    a.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      e.preventDefault();
+      showSurah(surah.id);
+    });
     surahGrid.appendChild(a);
-    
-    // Attach listener to the download/delete button explicitly
+
     const dlBtn = document.getElementById(`grid-dl-btn-${surah.id}`);
     if (dlBtn) {
       dlBtn.addEventListener('click', (e) => {
@@ -636,8 +656,71 @@ function renderGrid(surahs: typeof SURAHS) {
         }
       });
     }
+
+    const playBtn = a.querySelector('.card-play');
+    if (playBtn) {
+      playBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void playSurahFromGrid(surah.id);
+      });
+    }
   });
   resultsCount.textContent = formatNumber(surahs.length, state.settings.appLang);
+  updateGridPlaybackState();
+}
+
+let gridPlayRequest = 0;
+
+async function playSurahFromGrid(id: number) {
+  if (currentPlayerSurahId === id && (state.isPlaying || state.isLoading)) {
+    togglePlay();
+    return;
+  }
+  const request = ++gridPlayRequest;
+  setPlayState('loading');
+  try {
+    const data: any = JSON.parse(await invoke("get_surah", { surahId: id }));
+    if (request !== gridPlayRequest) return;
+    const rawAyahs = Array.isArray(data) ? data : (data.ayahs || []);
+    if (rawAyahs.length === 0) throw new Error('empty surah');
+    const ayahs: AyahData[] = rawAyahs.map((a: any) => ({ ...a, surah: id }));
+    currentPlayerSurahId = id;
+    state.playerAyahs = ayahs;
+    state.playerIdx = (!state.settings.showBismillah && ayahs[0]?.ayah === 0) ? 1 : 0;
+    audioPlayer.hidden = false;
+    document.body.classList.add('has-global-player');
+    updatePlayerInfo();
+    playAyah(state.playerIdx);
+  } catch (e) {
+    if (request !== gridPlayRequest) return;
+    console.error('Could not start surah playback from the list', e);
+    state.isLoading = false;
+    setPlayState('paused');
+  }
+}
+
+function updateGridPlaybackState() {
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.card-play');
+  if (buttons.length === 0) return;
+  const active = state.isPlaying || state.isLoading;
+  buttons.forEach(btn => {
+    const id = Number(btn.dataset.surah);
+    const isCurrent = currentPlayerSurahId === id;
+    const playing = isCurrent && active;
+    btn.classList.toggle('is-active', playing);
+    (btn.querySelector('.icon-play') as HTMLElement).style.display = playing ? 'none' : 'block';
+    (btn.querySelector('.icon-pause') as HTMLElement).style.display = playing ? 'block' : 'none';
+    (btn.querySelector('.icon-loading') as HTMLElement).style.display = isCurrent && state.isLoading ? 'block' : 'none';
+    if (isCurrent && state.isLoading) (btn.querySelector('.icon-pause') as HTMLElement).style.display = 'none';
+    const card = btn.closest('.surah-card');
+    if (card) card.classList.toggle('is-playing', playing);
+    const label = isCurrent
+      ? getStr(playing ? 'pauseSurahAria' : 'playSurahAria', state.settings.appLang)
+      : getStr('playSurahAria', state.settings.appLang);
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  });
 }
 
 // ── Render ────────────────────────────────────────────────────────────────
@@ -1070,6 +1153,8 @@ function setPlayState(s: 'playing' | 'paused' | 'loading') {
     if (play) play.style.display = (isActive && s === 'playing') ? 'none' : 'block';
     if (pause) pause.style.display = (isActive && s === 'playing') ? 'block' : 'none';
   });
+
+  updateGridPlaybackState();
 }
 
 function updatePlayerInfo() {
@@ -1101,6 +1186,8 @@ function updatePlayerInfo() {
       ]
     });
   }
+
+  updateGridPlaybackState();
 }
 
 function highlightCurrentAyah() {
