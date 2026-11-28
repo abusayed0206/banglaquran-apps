@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python leftovers from the QA agent
+__pycache__/
+*.pyc
