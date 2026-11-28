@@ -32,7 +32,19 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(LoadArgs::class.java)
         require(args.startIndex in args.tracks.indices)
         PlaybackController.ensure(activity.applicationContext)
-        activity.startService(Intent(activity, QuranPlaybackService::class.java))
+        // Android 12+ blocks background service starts. The player lives in this
+        // process, so let playback continue even if the service cannot be started
+        // (for example when the activity is paused during a lock-screen resume).
+        try {
+            val intent = Intent(activity, QuranPlaybackService::class.java)
+            if (args.autoPlay && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                activity.startForegroundService(intent)
+            } else {
+                activity.startService(intent)
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("QuranPlayback", "Playback service not started", error)
+        }
         PlaybackController.load(args)
     }
 
