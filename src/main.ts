@@ -411,14 +411,14 @@ function syncRoute(page: 'home' | 'surah' | 'about' | 'ack', id?: number) {
 // on the same route model.
 function setupRouteHistory() {
   const deepLink = location.hash.match(/^#\/surah\/(\d{1,3})$/);
-  history.replaceState({ page: 'home' }, '', location.hash && location.hash !== '#' ? location.hash : '#/');
-  if (deepLink) {
-    const id = Number(deepLink[1]);
-    if (id >= 1 && id <= 114) {
-      suppressRoute = true;
-      void showSurah(id);
-      suppressRoute = false;
-    }
+  const deepLinkId = deepLink ? Number(deepLink[1]) : 0;
+  if (deepLinkId >= 1 && deepLinkId <= 114) {
+    history.replaceState({ page: 'surah', id: deepLinkId }, '', location.hash);
+    suppressRoute = true;
+    void showSurah(deepLinkId);
+    suppressRoute = false;
+  } else {
+    history.replaceState({ page: 'home' }, '', location.hash && location.hash !== '#' ? location.hash : '#/');
   }
   window.addEventListener('popstate', (event) => {
     closeMainMenu();
