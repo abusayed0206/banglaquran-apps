@@ -239,6 +239,16 @@ async function init() {
   } catch (e) { console.warn("Failed to fetch statuses", e); }
   
   renderGrid(SURAHS);
+
+  // Reconnect the UI to a player that already survived an activity restart
+  if (nativeAndroid) {
+    try {
+      const snapshot = await nativeCommand('state');
+      if (snapshot?.trackId || snapshot?.resumeTrackId) applyNativeState(snapshot);
+    } catch (e) {
+      console.warn('Native playback state unavailable', e);
+    }
+  }
   
   // Back to home
   topbarTitle.style.cursor = 'pointer';
