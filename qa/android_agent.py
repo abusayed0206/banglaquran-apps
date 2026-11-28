@@ -105,7 +105,7 @@ def shrink(source, target, width):
         return image.size
 
 
-def ask(models, prompt, files=(), timeout=240, rounds=2, scratch=None):
+def ask(models, prompt, files=(), timeout=75, rounds=2, scratch=None):
     """One model turn, falling through the list on any failure (balance, quota, outage),
     then waiting and trying the whole list once more: free tiers have short rate limits."""
     scratch = scratch or tempfile.mkdtemp(prefix="opencode-scratch-")
@@ -121,7 +121,8 @@ def ask(models, prompt, files=(), timeout=240, rounds=2, scratch=None):
             args += ["--", prompt]
             started = time.monotonic()
             try:
-                done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8",
+                done = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True,
+                                      text=True, encoding="utf-8",
                                       errors="replace", timeout=timeout, cwd=scratch,
                                       env={k: v for k, v in os.environ.items() if k != "PWD"})
             except subprocess.TimeoutExpired:
@@ -297,7 +298,7 @@ def main(argv=None):
     (out / "report.md").write_text(report, encoding="utf-8")
     (out / "review-model.txt").write_text(used + "\n", encoding="utf-8")
     print(report)
-    return 0
+    return 0 if history else 1
 
 
 if __name__ == "__main__":
