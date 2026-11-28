@@ -131,29 +131,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -x
-            mkdir -p "$PWD/results/android-qa"
-            adb install -r quran.apk
-            adb shell pm list packages | grep -F "$APP_ID"
-            adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
-            sleep 20
-            # Evidence for both runs below: what the first frame looks like, and how many
-            # controls uiautomator can name in this WebView.
-            adb exec-out screencap -p > results/android-qa/first-frame.png
-            adb shell uiautomator dump /data/local/tmp/controls.xml
-            adb exec-out cat /data/local/tmp/controls.xml > results/android-qa/controls.xml
-            echo "controls uiautomator can name: $(grep -c 'text="[^"]' results/android-qa/controls.xml || true)"
-            if [ -z "${OPENCODE_API_KEY:-}" ]; then
-              echo "::error::The OPENCODE_API_KEY secret is empty."
-              exit 1
-            fi
-            if [ "${SKIP_CRAWLER:-false}" != "true" ]; then
-              # Keep the upstream robot's own report as a control: bounded, and never fatal.
-              python3 suite/scripts/android/crawl.py "$PWD/results/crawler" --app-id "$APP_ID" \
-                --persona pixel-6 --taps 6 --minutes 2 || true
-            fi
-            python3 app/qa/android_agent.py "$PWD/results/android-qa" --app-id "$APP_ID" --steps "$STEPS"
+          # One line on purpose: this action runs each line as its own shell.
+          script: bash app/qa/run_emulator.sh
+
       - name: Publish findings
         if: always()
         run: |
