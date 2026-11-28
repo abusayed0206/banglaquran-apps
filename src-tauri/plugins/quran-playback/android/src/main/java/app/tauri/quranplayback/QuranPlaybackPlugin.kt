@@ -26,7 +26,7 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
     fun load(invoke: Invoke) = withPlayer(invoke) {
         val args = invoke.parseArgs(LoadArgs::class.java)
         require(args.startIndex in args.tracks.indices)
-        val mediaDirectory = activity.filesDir.canonicalPath + File.separator
+        val mediaDirectory = activity.dataDir.resolve("data").canonicalPath + File.separator
         for (track in args.tracks) {
             val uri = Uri.parse(track.url)
             if (uri.scheme == "https") {

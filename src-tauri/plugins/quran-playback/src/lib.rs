@@ -1,12 +1,12 @@
 use serde_json::Value;
 use tauri::{
     plugin::{Builder, PluginHandle, TauriPlugin},
-    Manager, Runtime, State,
+    Manager, State, Wry,
 };
 
 #[tauri::command]
-async fn dispatch<R: Runtime>(
-    player: State<'_, PluginHandle<R>>,
+async fn dispatch(
+    player: State<'_, PluginHandle<Wry>>,
     action: String,
     payload: Option<Value>,
 ) -> Result<Value, String> {
@@ -25,7 +25,7 @@ async fn dispatch<R: Runtime>(
         .map_err(|error| error.to_string())
 }
 
-pub fn init<R: Runtime>() -> TauriPlugin<R> {
+pub fn init() -> TauriPlugin<Wry> {
     Builder::new("quran-playback")
         .invoke_handler(tauri::generate_handler![dispatch])
         .setup(|app, api| {
