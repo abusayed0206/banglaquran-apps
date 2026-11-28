@@ -345,7 +345,9 @@
   background: var(--color-gold-dim);
 }
 
-.nav-btn-next { flex-direction: row-reverse; }
+.nav-btn-next { justify-content: flex-end; text-align: end; }
+
+.nav-btn > svg { flex: none; }
 
 .nav-btn-info {
   display: flex;
@@ -1147,10 +1149,19 @@
   .ctrl-play { width: 44px; height: 44px; }
   .surah-name-arabic { font-size: 1.1rem; }
   .surah-nav {
-    flex-direction: column;
-    gap: var(--space-3);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
-  .nav-btn { justify-content: center; }
+  .nav-btn {
+    min-width: 0;
+    min-height: 44px;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .nav-btn-info { min-width: 0; overflow-wrap: anywhere; }
 }
 
 /* Ensure footer is visible above the global media player */
