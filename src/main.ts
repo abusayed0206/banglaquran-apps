@@ -1043,9 +1043,17 @@ function applyNativeState(snapshot: NativePlaybackState) {
   }
   const previousAyah = (previous?.trackId ?? previous?.resumeTrackId)?.split(':', 2).join(':');
   const trackChanged = previousAyah !== track.split(':', 2).join(':');
+  const previousSurah = Number(previous?.trackId?.split(':', 1)[0]);
+  const followPlayback = !!snapshot.trackId && state.settings.autoNextSurah &&
+    currentViewSurahId === previousSurah && surah > previousSurah;
   if (trackChanged) {
     updatePlayerInfo();
-    highlightCurrentAyah();
+    if (followPlayback) {
+      // Media3 already advanced its queue. Open the reader without reloading playback.
+      void showSurah(surah, false, ayah);
+    } else {
+      highlightCurrentAyah();
+    }
   }
   if (previous?.isPlaying !== snapshot.isPlaying || previous?.buffering !== snapshot.buffering ||
       trackChanged) {
