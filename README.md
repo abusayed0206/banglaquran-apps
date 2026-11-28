@@ -36,7 +36,7 @@ The Windows workflow publishes packages on `windows-v*` tags. Build locally with
 - **Android debug APK**: `npm run tauri -- android build --debug --apk --target aarch64`
 - **Android release AAB**: Set `ANDROID_UPLOAD_KEYSTORE` to the absolute path to your Play upload keystore and provide `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, and `ANDROID_UPLOAD_KEY_PASSWORD`. Run `npm run tauri -- android build --aab` to build for `dev.abusayed.quran`.
 
-The Android workflow builds a phone-test APK on pull requests. The `android-release-candidate` label adds release bundle validation on the next push. To build a Play-signed bundle, run the Android workflow with **Sign the bundle with the Play upload key** enabled and configure the three upload password and alias values above as GitHub secrets, plus `ANDROID_UPLOAD_KEYSTORE_BASE64` for the base64-encoded keystore.
+The Android workflow builds a phone-test APK on pull requests. CI and local debug builds share `src-tauri/gen/android/keystore/debug.keystore`, so a hosted APK installs over a local one without uninstalling the app. The `android-release-candidate` label adds release bundle validation on the next push. To build a Play-signed bundle, run the Android workflow with **Sign the bundle with the Play upload key** enabled and configure the three upload password and alias values above as GitHub secrets, plus `ANDROID_UPLOAD_KEYSTORE_BASE64` for the base64-encoded keystore.
 
 ## Roadmap & Next Steps
 - **Windows (Done)**: Full release via MSIX and NSIS. Store tile assets and localizations are configured.
