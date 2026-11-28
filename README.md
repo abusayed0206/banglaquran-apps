@@ -40,4 +40,5 @@ The Android workflow builds a phone-test APK on pull requests. CI and local debu
 
 ## Roadmap & Next Steps
 - **Windows (Done)**: Full release via MSIX and NSIS. Store tile assets and localizations are configured.
-- **Android (In Progress)**: The Android project targets phones running Android 7.0 or later. Background playback and the mobile reading experience are the current development priorities.
+- **Android (Verified on a phone)**: Phones on Android 7.0 or later. Arabic, Bangla and English audio play in order per ayah behind one progress bar, downloads and offline playback continue across surahs with the screen asleep, the open reader follows auto-advance, and the reader keeps its rendered ayahs when you leave and return through the mini player.
+- **Android (Remaining)**: A Play-signed bundle (upload key secrets) and the store listing.
