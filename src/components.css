@@ -39,6 +39,33 @@
   gap: var(--space-6);
 }
 
+.topbar-navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1;
+  min-width: 0;
+}
+
+#topbar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .header-inner {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+  .topbar-navigation { gap: var(--space-2); }
+  .header-inner .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .header-actions { flex-shrink: 0; }
+}
+
 .logo {
   display: flex;
   align-items: center;

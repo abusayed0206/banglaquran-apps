@@ -618,7 +618,8 @@
   right: var(--space-4);
   max-width: var(--max-w);
   margin-inline: auto;
-  z-index: 100;
+  z-index: 55;
+  background: var(--color-surface);
   border: 1px solid var(--color-border-gold);
   border-radius: var(--radius-2xl);
   animation: slideUp var(--duration-slow) var(--ease-out);
@@ -654,10 +655,9 @@
 }
 
 .player-progress-fill {
-  height: 100%;
+  height: 3px;
   width: 0%;
-  background: linear-gradient(90deg, rgba(201, 162, 39, 0.05), rgba(201, 162, 39, 0.25));
-  border-right: 2px solid rgba(201, 162, 39, 0.5);
+  background: var(--color-gold);
   transition: width 0.5s linear;
   border-radius: 0;
 }
@@ -742,6 +742,9 @@
 .player-ayah-label {
   font-size: 0.72rem;
   color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Controls */
@@ -848,6 +851,8 @@
   transform: translateY(100%);
   transition: transform 0.45s var(--ease-out);
   overflow: hidden;
+  background: var(--color-bg);
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
 }
 
 .player-expanded.open {
@@ -857,13 +862,7 @@
 .expanded-bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 9, 26, 0.97) 0%,
-    rgba(15, 12, 5, 0.99) 100%
-  );
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
+  background: linear-gradient(160deg, var(--color-bg), var(--color-surface));
 }
 
 .expanded-close {
@@ -1039,9 +1038,13 @@
     padding: var(--space-3) var(--space-4);
   }
   .player-inner {
-    gap: var(--space-3);
-    padding-inline: var(--space-4);
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
   }
+  #btn-global-prev-surah,
+  #btn-global-next-surah { display: none; }
+  .player-controls { gap: var(--space-1); }
+  .player-controls .ctrl-btn { min-width: 44px; min-height: 44px; }
   .ctrl-play { width: 44px; height: 44px; }
   .surah-name-arabic { font-size: 1.1rem; }
   .surah-nav {

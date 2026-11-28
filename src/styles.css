@@ -398,7 +398,16 @@ img, svg { display: block; max-width: 100%; }
   background: var(--color-surface);
   box-shadow: 0 0 0 3px var(--color-gold-dim);
 }
-.input::placeholder { color: var(--color-text-dimmed); }
+.input::placeholder { color: var(--color-text-muted); }
+
+#screen-about,
+#screen-ack {
+  padding-top: calc(var(--header-h) + var(--space-8) + env(safe-area-inset-top, 0px)) !important;
+}
+
+.dev-bio, .ack-desc {
+  color: var(--color-text-muted) !important;
+}
 
 /* ---------- Range Slider ---------- */
 input[type="range"] {
