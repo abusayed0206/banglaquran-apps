@@ -428,7 +428,10 @@ function syncRoute(page: 'home' | 'surah' | 'about', id?: number) {
   const current = history.state as { page?: string; id?: number } | null;
   if (current?.page === page && current?.id === id) return;
   const hash = page === 'home' ? '#/' : page === 'surah' ? `#/surah/${id}` : `#/${page}`;
-  history.pushState({ page, id }, '', hash);
+  // Moving between surahs (auto-advance, next/prev, list) replaces the entry so
+  // back always returns to the page the reader was opened from.
+  if (page === 'surah' && current?.page === 'surah') history.replaceState({ page, id }, '', hash);
+  else history.pushState({ page, id }, '', hash);
 }
 
 // Keeps the Android back gesture, the in-app back arrow and the web history
