@@ -1642,6 +1642,8 @@ function closeMainMenu() {
 function setupSurahListMenu() {
   surahListClose.addEventListener('click', closeMainMenu);
   $('surah-list-trigger').addEventListener('click', () => {
+    // Built on open so the list exists on a fresh launch and marks the current surah.
+    renderList(surahListSearch.value.toLowerCase());
     setPanelOpen(surahListPanel, true, $('surah-list-trigger'), surahListClose);
     mainMenuOverlay.classList.add('visible');
     const active = surahMenuListContainer.querySelector('.surah-menu-item.active');
@@ -1677,11 +1679,6 @@ function setupSurahListMenu() {
   };
   
   surahListSearch.addEventListener('input', () => renderList(surahListSearch.value.toLowerCase()));
-  
-  // We re-render the list when opening so the active state is correct
-  mainMenuTrigger.addEventListener('click', () => {
-    if (currentViewSurahId) renderList(surahListSearch.value.toLowerCase());
-  });
 }
 
 function syncSettingsUI() {
