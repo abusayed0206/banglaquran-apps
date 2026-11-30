@@ -24,6 +24,7 @@ body::before {
 .stat-num,
 .results-meta,
 .card-number,
+.card-meta,
 .card-ayahs {
   font-variant-numeric: tabular-nums;
 }
