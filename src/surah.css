@@ -299,9 +299,6 @@
 @media (hover: hover) {
   .play-ayah-btn:hover { color: var(--color-gold); background: var(--color-gold-dim); }
 }
-.play-ayah-btn .icon-pause,
-.play-ayah-btn.is-playing .icon-play { display: none; }
-.play-ayah-btn.is-playing .icon-pause { display: block; }
 
 /* Images */
 .ayah-images {
