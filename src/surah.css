@@ -222,7 +222,7 @@
   }
 }
 
-.ayah-card.active {
+.ayah-card.playing {
   border-color: var(--color-border-gold);
   box-shadow: var(--shadow-gold), var(--shadow-md);
   background: rgba(201, 162, 39, 0.05);
