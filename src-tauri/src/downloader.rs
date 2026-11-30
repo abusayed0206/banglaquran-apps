@@ -194,46 +194,30 @@ fn collect_surah_urls(surah_id: u32, ayahs: &[Value]) -> Vec<(String, String, St
     list
 }
 
+// These files preserve the API's actual ayah numbering and media paths.
+macro_rules! surah_json {
+    ($($id:literal),+ $(,)?) => {
+        [$(include_str!(concat!("../data/surah/", stringify!($id), ".json"))),+]
+    };
+}
+
+static SURAHS_JSON: [&str; 114] = surah_json![
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45,
+    46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+    61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+    76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
+    91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105,
+    106, 107, 108, 109, 110, 111, 112, 113, 114,
+];
+
 #[tauri::command]
 pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> {
-    if !(1..=114).contains(&surah_id) {
-        return Err("Invalid surah".into());
-    }
-    let url = format!("https://quranapibn.sayed.app/json/{}.json", surah_id);
-    let data_dir = get_data_dir(&app);
-    let local_path = data_dir.join(format!("surah_{}.json", surah_id));
-    
-    let mut json: Value = {
-        let _guard = asset_lock(("surah", surah_id)).lock().await;
-        let cached = match tfs::read(&local_path).await {
-            Ok(bytes) => match serde_json::from_slice::<Vec<Value>>(&bytes) {
-                Ok(ayahs) if !ayahs.is_empty() => Some(ayahs),
-                _ => {
-                    tfs::remove_file(&local_path).await.map_err(|e| e.to_string())?;
-                    None
-                }
-            },
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-            Err(error) => return Err(error.to_string()),
-        };
-        let ayahs = if let Some(ayahs) = cached {
-            ayahs
-        } else {
-            let bytes = GLOBAL_CLIENT.get(&url)
-                .timeout(std::time::Duration::from_secs(25))
-                .send().await
-                .and_then(reqwest::Response::error_for_status)
-                .map_err(|e| e.to_string())?
-                .bytes().await.map_err(|e| e.to_string())?;
-            let ayahs: Vec<Value> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-            if ayahs.is_empty() {
-                return Err("Empty surah".into());
-            }
-            store_media(&local_path, &bytes).await?;
-            ayahs
-        };
-        Value::Array(ayahs)
-    };
+    let source = surah_id.checked_sub(1)
+        .and_then(|index| SURAHS_JSON.get(index as usize))
+        .ok_or("Invalid surah")?;
+    let mut json: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
     if let Value::Array(ref mut ayahs) = json {
         for ayah in ayahs.iter_mut() {
             if let Some(ayah_num) = ayah.get("ayah").and_then(|v| v.as_u64()) {
