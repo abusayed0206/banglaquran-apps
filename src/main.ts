@@ -932,7 +932,7 @@ function renderAyahs(ayahs: AyahData[], focusAyah?: number) {
         <div class="ayah-actions">
           <button class="btn btn-icon btn-ghost play-ayah-btn" data-idx="${realIdx}">
             <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
           </button>
         </div>
       </div>
@@ -1029,12 +1029,14 @@ function applyNativeState(snapshot: NativePlaybackState) {
   }
   const positionMs = snapshot.trackId ? snapshot.positionMs : (snapshot.resumePositionMs ?? 0);
   const pct = snapshot.durationMs ? Math.min(100, 100 * positionMs / snapshot.durationMs) : 0;
-  progressFill.style.width = expProgressFill.style.width = `${pct}%`;
-  expTimeCur.textContent = formatTime(positionMs / 1000);
-  expTimeDur.textContent = formatTime(snapshot.durationMs / 1000);
+  setProgress(pct);
+  const currentTime = formatTime(positionMs / 1000);
+  const duration = formatTime(snapshot.durationMs / 1000);
+  if (expTimeCur.textContent !== currentTime) expTimeCur.textContent = currentTime;
+  if (expTimeDur.textContent !== duration) expTimeDur.textContent = duration;
   const playButtonHint = snapshot.error ? getStr('retryPlayback', state.settings.appLang) : '';
-  btnPlay.title = expBtnPlay.title = playButtonHint;
-  audioPlayer.hidden = false;
+  if (btnPlay.title !== playButtonHint) btnPlay.title = expBtnPlay.title = playButtonHint;
+  if (audioPlayer.hidden) audioPlayer.hidden = false;
 }
 
 async function runNativeCommand(action: string, payload?: object) {
@@ -1173,7 +1175,7 @@ function updateDesktopProgress() {
   const elapsed = desktopClips.slice(0, desktopClipIndex).reduce((sum, item) => sum + item.duration, 0)
     + (loaded ? audio.currentTime : 0);
   const pct = total > 0 ? Math.min(100, elapsed / total * 100) : 0;
-  progressFill.style.width = expProgressFill.style.width = `${pct}%`;
+  setProgress(pct);
   expTimeCur.textContent = formatTime(elapsed);
   expTimeDur.textContent = formatTime(total);
 }
@@ -1265,6 +1267,14 @@ function nextAyah() {
   if (idx < state.playerAyahs.length) playAyah(idx);
 }
 
+let activeAyahButton: HTMLElement | null = null;
+let highlightedAyah: HTMLElement | null = null;
+
+function currentAyahCard(): HTMLElement | null {
+  if (currentViewSurahId !== currentPlayerSurahId) return null;
+  return document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
+}
+
 function setPlayState(s: 'playing' | 'paused' | 'loading') {
   const isMatching = currentViewSurahId === currentPlayerSurahId;
   const lang = state.settings.appLang;
@@ -1297,14 +1307,14 @@ function setPlayState(s: 'playing' | 'paused' | 'loading') {
   }
 
   // Ayah specific buttons
-  document.querySelectorAll('.play-ayah-btn').forEach(btn => {
-    const play = btn.querySelector('.icon-play') as HTMLElement;
-    const pause = btn.querySelector('.icon-pause') as HTMLElement;
-    const idx = parseInt(btn.getAttribute('data-idx') || '-1');
-    const isActive = (isMatching && idx === state.playerIdx);
-    if (play) play.style.display = (isActive && s === 'playing') ? 'none' : 'block';
-    if (pause) pause.style.display = (isActive && s === 'playing') ? 'block' : 'none';
-  });
+  const nextButton = s === 'playing'
+    ? currentAyahCard()?.querySelector<HTMLElement>('.play-ayah-btn') ?? null
+    : null;
+  if (activeAyahButton !== nextButton) {
+    activeAyahButton?.classList.remove('is-playing');
+    nextButton?.classList.add('is-playing');
+    activeAyahButton = nextButton;
+  }
 
   updateGridPlaybackState();
 }
@@ -1344,23 +1354,13 @@ function updatePlayerInfo() {
 }
 
 function highlightCurrentAyah(scrollIntoView = true) {
-  document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
-  document.querySelectorAll('.ayah-card .icon-play').forEach((el: any) => el.style.display = 'block');
-  document.querySelectorAll('.ayah-card .icon-pause').forEach((el: any) => el.style.display = 'none');
-  
-  if (currentViewSurahId !== currentPlayerSurahId) return;
-  
-  const playingCard = document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
-  if (playingCard) {
-    playingCard.classList.add('playing');
-    const playIcon = playingCard.querySelector('.icon-play') as HTMLElement;
-    const pauseIcon = playingCard.querySelector('.icon-pause') as HTMLElement;
-    if (playIcon) playIcon.style.display = state.isPlaying ? 'none' : 'block';
-    if (pauseIcon) pauseIcon.style.display = state.isPlaying ? 'block' : 'none';
-    
-    // Auto scroll the playing card so it stays in view
-    if (scrollIntoView) playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const playingCard = currentAyahCard();
+  if (highlightedAyah !== playingCard) {
+    highlightedAyah?.classList.remove('playing');
+    playingCard?.classList.add('playing');
+    highlightedAyah = playingCard;
   }
+  if (scrollIntoView) playingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // Centre the view on an ayah without animating, so a return to the playing
@@ -1422,6 +1422,13 @@ function formatTime(s: number): string {
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
   return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function setProgress(percent: number) {
+  const transform = `scaleX(${percent / 100})`;
+  if (progressFill.style.transform !== transform) {
+    progressFill.style.transform = expProgressFill.style.transform = transform;
+  }
 }
 
 function setupAudioEvents() {

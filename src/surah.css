@@ -263,6 +263,9 @@
 
 .play-ayah-btn { color: var(--color-text-muted); }
 .play-ayah-btn:hover { color: var(--color-gold); background: var(--color-gold-dim); }
+.play-ayah-btn .icon-pause,
+.play-ayah-btn.is-playing .icon-play { display: none; }
+.play-ayah-btn.is-playing .icon-pause { display: block; }
 
 /* Images */
 .ayah-images {
@@ -760,9 +763,10 @@
 
 .player-progress-fill {
   height: 3px;
-  width: 0%;
   background: var(--color-gold);
-  transition: width 0.5s linear;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s linear;
   border-radius: 0;
 }
 
@@ -1090,10 +1094,11 @@
 
 .exp-progress-fill {
   height: 100%;
-  width: 0%;
   background: linear-gradient(90deg, var(--color-gold-dark), var(--color-gold));
   border-radius: var(--radius-full);
-  transition: width 0.5s linear;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s linear;
 }
 
 .exp-time {
