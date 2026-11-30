@@ -215,6 +215,13 @@
   -webkit-backdrop-filter: none;
 }
 
+@media (pointer: coarse) {
+  .ayah-card {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 230px;
+  }
+}
+
 .ayah-card.active {
   border-color: var(--color-border-gold);
   box-shadow: var(--shadow-gold), var(--shadow-md);
