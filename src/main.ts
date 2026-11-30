@@ -572,16 +572,28 @@ async function showSurah(id: number, autoplay = false, focusAyah?: number) {
   ayahList.replaceChildren();
   
   try {
-    const data: any = JSON.parse(await invoke("get_surah", { surahId: id }));
+    const surah = invoke<string>("get_surah", { surahId: id });
+    const playingAyah = viewedPlayingAyah(id);
+    const firstAyah = id === 9 || !state.settings.showBismillah ? 1 : 0;
+    const requestedAyah = focusAyah ?? playingAyah ?? firstAyah;
+    const initialAyah = requestedAyah >= firstAyah ? requestedAyah : firstAyah;
+    // Image URLs only depend on the surah, ayah and script. Start the first
+    // card's disk lookup or download while Rust loads the surah metadata.
+    const initialImages = new Map(ayahScripts().map(script => {
+      const image = cacheAyahMedia({ surah: id, ayah: initialAyah }, script);
+      void image.catch(() => {});
+      return [script, image] as const;
+    }));
+    const data: any = JSON.parse(await surah);
     if (request !== viewRequest) return;
     const rawAyahs = Array.isArray(data) ? data : (data.ayahs || []);
     if (!rawAyahs.length) throw new Error('Empty surah');
     state.viewAyahs = rawAyahs.map((a: any) => ({ ...a, surah: id }));
     loadingState.hidden = true;
     ayahList.hidden = false;
-    renderAyahs(state.viewAyahs);
-    const playingAyah = settleViewPlayback(id, autoplay);
-    const targetAyah = focusAyah ?? playingAyah;
+    renderAyahs(state.viewAyahs, { ayah: initialAyah, images: initialImages });
+    const settledAyah = settleViewPlayback(id, autoplay);
+    const targetAyah = focusAyah ?? settledAyah;
     if (targetAyah != null) positionOnAyah(targetAyah);
   } catch (e: any) {
     if (request !== viewRequest) return;
@@ -758,7 +770,7 @@ function cachedAyahImage(ayah: AyahData, script: string): string | undefined {
 }
 
 const mediaRequests = new Map<string, Promise<string>>();
-function cacheAyahMedia(ayah: AyahData, variant: string): Promise<string> {
+function cacheAyahMedia(ayah: Pick<AyahData, 'surah' | 'ayah'>, variant: string): Promise<string> {
   const key = `${ayah.surah}:${ayah.ayah}:${variant}`;
   let pending = mediaRequests.get(key);
   if (!pending) {
@@ -869,27 +881,21 @@ function createImageObserver() {
       observer.unobserve(entry.target);
       loadCardImages.get(entry.target)?.();
     }
-  }, { rootMargin: '600px 0px' });
+  }, { rootMargin: '160px 0px' });
   return imageObserver;
 }
 
 function observePendingImages(cards: HTMLElement[]) {
   const observer = createImageObserver();
-  cards.forEach((card, index) => {
-    const load = loadCardImages.get(card);
-    if (!load) return;
-    if (index < 3) load();
-    else observer.observe(card);
-  });
+  for (const card of cards) {
+    if (loadCardImages.has(card)) observer.observe(card);
+  }
 }
 
 // Puts the stored cards back, keeps the reader at the requested ayah (or the
 // remembered position) and only then resumes lazy image loading.
 function restoreViewSnapshot(id: number, snapshot: ViewSnapshot, autoplay: boolean, focusAyah?: number) {
   const cards = snapshot.cards;
-  // The entrance animation belongs to the first render; replaying it for every
-  // card would make the return look slower than a fresh load.
-  for (const card of cards) card.style.animation = 'none';
   ayahList.replaceChildren(...cards);
   // Cards re-render their own labels, so only a language change needs a pass.
   if (snapshot.lang !== state.settings.appLang) {
@@ -901,14 +907,16 @@ function restoreViewSnapshot(id: number, snapshot: ViewSnapshot, autoplay: boole
   observePendingImages(cards);
 }
 
-function renderAyahs(ayahs: AyahData[]) {
+function ayahScripts(): string[] {
+  const { multiScripts } = state.settings;
+  return multiScripts.length ? multiScripts : ['arabicP'];
+}
+
+function renderAyahs(ayahs: AyahData[], initial?: { ayah: number; images: Map<string, Promise<string>> }) {
   const s = state.settings;
   const toShow = s.showBismillah ? ayahs : ayahs.filter(a => a.ayah !== 0);
-  const scripts = s.multiScripts.length > 0 ? s.multiScripts : ['arabicP'];
-
-  createImageObserver();
-  ayahList.replaceChildren();
-  toShow.forEach((ayah, visibleIndex) => {
+  const scripts = ayahScripts();
+  const cards = toShow.map(ayah => {
     const isBismillah = ayah.ayah === 0;
     const realIdx = ayahs.indexOf(ayah);
 
@@ -966,7 +974,8 @@ function renderAyahs(ayahs: AyahData[]) {
         img.addEventListener('error', fail, { once: true });
         const cached = cachedAyahImage(ayah, script);
         if (cached) img.src = convertFileSrc(cached);
-        else void cacheAyahMedia(ayah, script).then(path => {
+        else void ((initial?.ayah === ayah.ayah ? initial.images.get(script) : undefined) ??
+          cacheAyahMedia(ayah, script)).then(path => {
           // A parked card still finishes its image so re-attaching is instant.
           img.src = convertFileSrc(path);
         }, fail);
@@ -974,10 +983,11 @@ function renderAyahs(ayahs: AyahData[]) {
     });
 
     card.querySelector('.play-ayah-btn')!.addEventListener('click', () => { startPlayFromView(realIdx); });
-    ayahList.appendChild(card);
-    if (visibleIndex < 3) loadCardImages.get(card)?.();
-    else imageObserver!.observe(card);
+    if (initial?.ayah === ayah.ayah) loadCardImages.get(card)?.();
+    return card;
   });
+  ayahList.replaceChildren(...cards);
+  observePendingImages(cards);
   snapshotView(ayahs);
 }
 
@@ -1384,6 +1394,13 @@ function positionOnAyah(ayah?: number): boolean {
 
 // Reconnects a freshly displayed surah to the background player and reports
 // the ayah the view should land on when playback is already positioned here.
+function viewedPlayingAyah(id: number): number | undefined {
+  const hasNativeTrack = !!(nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId);
+  if (currentPlayerSurahId === id && (state.isPlaying || hasNativeTrack)) {
+    return state.playerAyahs[state.playerIdx]?.ayah;
+  }
+}
+
 function settleViewPlayback(id: number, autoplay: boolean): number | undefined {
   const hasNativeTrack = !!(nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId);
   const playingHere = currentPlayerSurahId === id && (state.isPlaying || hasNativeTrack);
