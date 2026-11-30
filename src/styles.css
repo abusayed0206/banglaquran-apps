@@ -414,7 +414,7 @@ img, svg { display: block; max-width: 100%; }
 
 html { scroll-padding-top: var(--header-bottom); }
 
-.dev-bio, .ack-desc {
+.dev-bio {
   color: var(--color-text-muted) !important;
 }
 

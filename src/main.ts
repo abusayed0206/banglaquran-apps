@@ -1,5 +1,6 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
 import { SURAHS } from "./data/surahs";
 import "./styles.css";
 import { applyTranslations } from "./translate";
@@ -151,7 +152,6 @@ function jumpTo(top: number) {
 const screenHome = $('screen-home');
 const screenSurah = $('screen-surah');
 const screenAbout = $('screen-about');
-const screenAck = $('screen-ack');
 const surahGrid = $('surah-grid');
 const topbarTitle = $('topbar-title');
 const siteHeader = $('site-header');
@@ -164,7 +164,7 @@ const mainMenuPanel = $('main-menu-panel');
 const mainMenuOverlay = $('main-menu-overlay');
 const navHomeSidebar = $('nav-home-sidebar');
 const navAbout = $('nav-about');
-const navAck = $('nav-ack');
+getVersion().then((v) => { $('about-version').textContent = `v${v}`; }).catch(() => {});
 const searchInput = $('surah-search') as HTMLInputElement;
 const filterBtns = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
 const resultsCount = $('results-count');
@@ -277,7 +277,7 @@ async function init() {
     else showHome();
   });
   setupRouteHistory();
-  for (const [link, show] of [[navHomeSidebar, showHome], [navAbout, showAbout], [navAck, showAck]] as const) {
+  for (const [link, show] of [[navHomeSidebar, showHome], [navAbout, showAbout]] as const) {
     link.addEventListener('click', (event) => {
       event.preventDefault();
       closeMainMenu();
@@ -408,7 +408,6 @@ function setupLangToggle() {
     renderFilteredGrid();
     if (currentViewSurahId) { updateSurahMetaText(currentViewSurahId); updateAyahsText(); }
     else if (screenAbout.style.display === 'block') topbarTitle.textContent = getStr('aboutTitle', state.settings.appLang);
-    else if (screenAck.style.display === 'block') topbarTitle.textContent = getStr('ackTitle', state.settings.appLang);
     surahListSearch.dispatchEvent(new Event('input'));
     if (state.playerAyahs.length > 0) updatePlayerInfo();
     setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
@@ -416,7 +415,7 @@ function setupLangToggle() {
 }
 
 // ── Search & Filter ──────────────────────────────
-function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
+function setPage(page: 'home' | 'surah' | 'about') {
   siteHeader.dataset.page = page;
   navBack.hidden = page === 'home';
   mainMenuTrigger.hidden = page !== 'home';
@@ -424,7 +423,7 @@ function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
 
 let suppressRoute = false;
 
-function syncRoute(page: 'home' | 'surah' | 'about' | 'ack', id?: number) {
+function syncRoute(page: 'home' | 'surah' | 'about', id?: number) {
   if (suppressRoute) return;
   const current = history.state as { page?: string; id?: number } | null;
   if (current?.page === page && current?.id === id) return;
@@ -443,10 +442,9 @@ function setupRouteHistory() {
     void showSurah(deepLinkId);
     suppressRoute = false;
   } else {
-    const page = location.hash === '#/about' ? 'about' : location.hash === '#/ack' ? 'ack' : 'home';
+    const page = location.hash === '#/about' ? 'about' : 'home';
     history.replaceState({ page }, '', page === 'home' ? '#/' : '#/' + page);
     if (page === 'about') showAbout();
-    if (page === 'ack') showAck();
   }
   window.addEventListener('popstate', (event) => {
     closeMainMenu();
@@ -458,7 +456,6 @@ function setupRouteHistory() {
     suppressRoute = true;
     if (route.page === 'surah' && route.id) void showSurah(route.id);
     else if (route.page === 'about') showAbout();
-    else if (route.page === 'ack') showAck();
     else showHome();
     suppressRoute = false;
   });
@@ -469,7 +466,6 @@ function showHome() {
   parkView();
   screenSurah.style.display = 'none';
   screenAbout.style.display = 'none';
-  screenAck.style.display = 'none';
   screenHome.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('home');
@@ -491,34 +487,11 @@ function showAbout() {
   parkView();
   screenHome.style.display = 'none';
   screenSurah.style.display = 'none';
-  screenAck.style.display = 'none';
   screenAbout.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('about');
   syncRoute('about');
   topbarTitle.textContent = getStr("aboutTitle", state.settings.appLang);
-  window.scrollTo(0, 0);
-  currentViewSurahId = null;
-  if (currentPlayerSurahId) {
-    audioPlayer.hidden = false;
-    document.body.classList.add('has-global-player');
-  } else {
-    audioPlayer.hidden = true;
-    document.body.classList.remove('has-global-player');
-  }
-}
-
-function showAck() {
-  viewRequest++;
-  parkView();
-  screenHome.style.display = 'none';
-  screenSurah.style.display = 'none';
-  screenAbout.style.display = 'none';
-  screenAck.style.display = 'block';
-  btnDownloadAll.style.display = 'none';
-  setPage('ack');
-  syncRoute('ack');
-  topbarTitle.textContent = getStr("ackTitle", state.settings.appLang);
   window.scrollTo(0, 0);
   currentViewSurahId = null;
   if (currentPlayerSurahId) {
@@ -538,7 +511,6 @@ async function showSurah(id: number, autoplay = false, focusAyah?: number) {
   // Only sync the view play state to match the background player
   screenHome.style.display = 'none';
   screenAbout.style.display = 'none';
-  screenAck.style.display = 'none';
   screenSurah.style.display = 'block';
   btnDownloadAll.style.display = 'inline-flex';
   setPage('surah');
