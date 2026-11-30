@@ -1771,6 +1771,11 @@ function setupSettingsUI() {
 function setupThemeToggle() {
   const currentTheme = localStorage.getItem('qr-theme') || 'dark';
   document.documentElement.setAttribute('data-theme', currentTheme);
+  // Status/navigation bar icons must contrast with the theme behind them.
+  const syncSystemBars = (theme: string) => {
+    if (nativeAndroid) nativeCommand('systemBars', { light: theme === 'light' }).catch(() => {});
+  };
+  syncSystemBars(currentTheme);
   
   const iconSun = themeBtn.querySelector(".icon-sun") as HTMLElement;
   const iconMoon = themeBtn.querySelector(".icon-moon") as HTMLElement;
@@ -1782,6 +1787,7 @@ function setupThemeToggle() {
     const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     localStorage.setItem('qr-theme', t);
+    syncSystemBars(t);
     if (t === "dark") { iconSun.style.display = ""; iconMoon.style.display = "none"; }
     else { iconSun.style.display = "none"; iconMoon.style.display = ""; }
     setTimeout(() => document.documentElement.classList.remove('theme-switching'), 50);

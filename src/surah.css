@@ -156,6 +156,9 @@
 
 .hero-play {
   padding: 0.5rem 1.5rem;
+  /* Fits the longest Play/Pause label in both languages so the width never jumps. */
+  min-width: 8.5rem;
+  justify-content: center;
 }
 
 .hero-dl {

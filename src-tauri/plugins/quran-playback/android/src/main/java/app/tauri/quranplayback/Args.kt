@@ -40,3 +40,8 @@ class SeekArgs {
 class VolumeArgs {
     var volume: Float = 1f
 }
+
+@InvokeArg
+class SystemBarsArgs {
+    var light: Boolean = false
+}

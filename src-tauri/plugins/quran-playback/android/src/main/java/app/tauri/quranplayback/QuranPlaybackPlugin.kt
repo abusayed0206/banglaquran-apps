@@ -2,6 +2,7 @@ package app.tauri.quranplayback
 
 import android.app.Activity
 import android.content.Intent
+import androidx.core.view.WindowCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
@@ -66,4 +67,17 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun getState(invoke: Invoke) = withPlayer(invoke) {}
+
+    // Dark status/navigation bar icons for the light theme, light icons for the dark one.
+    @Command
+    fun setSystemBars(invoke: Invoke) {
+        val light = invoke.parseArgs(SystemBarsArgs::class.java).light
+        activity.runOnUiThread {
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+            invoke.resolve()
+        }
+    }
 }
