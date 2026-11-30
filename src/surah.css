@@ -119,6 +119,33 @@
   font-size: 0.9rem;
 }
 
+.surah-name-bengali,
+.surah-name-english,
+.surah-name-arabic,
+.hero-name,
+.hero-arabic,
+.settings-title,
+.setting-label,
+.exp-surah-name {
+  text-wrap: balance;
+}
+
+.setting-hint {
+  text-wrap: pretty;
+}
+
+.hero-meta,
+.ayah-num-badge,
+.surah-menu-num,
+.player-ayah-label,
+.exp-ayah-label,
+.exp-time,
+.artwork-num,
+.repeat-badge,
+#download-progress-text {
+  font-variant-numeric: tabular-nums;
+}
+
 .hero-actions {
   display: flex;
   gap: var(--space-4);
@@ -269,7 +296,9 @@
 }
 
 .play-ayah-btn { color: var(--color-text-muted); }
-.play-ayah-btn:hover { color: var(--color-gold); background: var(--color-gold-dim); }
+@media (hover: hover) {
+  .play-ayah-btn:hover { color: var(--color-gold); background: var(--color-gold-dim); }
+}
 .play-ayah-btn .icon-pause,
 .play-ayah-btn.is-playing .icon-play { display: none; }
 .play-ayah-btn.is-playing .icon-pause { display: block; }
@@ -348,14 +377,20 @@
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  transition: all var(--duration) var(--ease);
+  transition:
+    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease),
+    color var(--duration) var(--ease),
+    opacity var(--duration-fast) var(--ease);
   border: 1px solid var(--color-border);
 }
 
-.nav-btn:hover {
-  border-color: var(--color-border-gold);
-  color: var(--color-gold-light);
-  background: var(--color-gold-dim);
+@media (hover: hover) {
+  .nav-btn:hover {
+    border-color: var(--color-border-gold);
+    color: var(--color-gold-light);
+    background: var(--color-gold-dim);
+  }
 }
 
 .nav-btn-next { justify-content: flex-end; text-align: end; }
@@ -437,6 +472,12 @@
   scrollbar-width: thin;
 }
 
+.settings-panel,
+.settings-body,
+.player-expanded {
+  overscroll-behavior: contain;
+}
+
 .setting-group {
   display: flex;
   flex-direction: column;
@@ -480,11 +521,14 @@
   padding: var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--color-border);
   text-decoration: none;
-  transition: background var(--duration) var(--ease);
+  transition: background-color var(--duration) var(--ease),
+              opacity var(--duration-fast) var(--ease);
   gap: var(--space-3);
 }
-.surah-menu-item:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .surah-menu-item:hover {
+    background: var(--color-surface-2);
+  }
 }
 .surah-menu-item.active {
   background: var(--color-gold-dim);
@@ -578,16 +622,22 @@
   border-radius: var(--radius);
   font-size: 0.8rem;
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
   color: var(--color-text-muted);
   user-select: none;
 }
 
 .option-chip input { display: none; }
 
-.option-chip:hover {
-  border-color: var(--color-border-gold);
-  color: var(--color-gold-light);
+@media (hover: hover) {
+  .option-chip:hover {
+    border-color: var(--color-border-gold);
+    color: var(--color-gold-light);
+  }
 }
 
 .option-chip.active {
@@ -615,7 +665,11 @@
   font-size: 0.78rem;
   cursor: pointer;
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
   user-select: none;
 }
 
@@ -666,6 +720,7 @@
   display: inline-flex;
   cursor: pointer;
   flex-shrink: 0;
+  transition: opacity var(--duration-fast) var(--ease);
 }
 
 .toggle-switch input { display: none; }
@@ -677,7 +732,7 @@
   border: 1px solid var(--color-border);
   border-radius: 12px;
   position: relative;
-  transition: all var(--duration) var(--ease);
+  transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
 
 .toggle-track::after {
@@ -689,7 +744,7 @@
   height: 16px;
   background: var(--color-text-muted);
   border-radius: 50%;
-  transition: all var(--duration) var(--ease);
+  transition: left var(--duration) var(--ease), background-color var(--duration) var(--ease);
 }
 
 .toggle-switch input:checked ~ .toggle-track {
@@ -816,10 +871,12 @@
   justify-content: center;
   position: relative;
   overflow: hidden;
-  transition: all var(--duration) var(--ease);
+  transition: border-color var(--duration) var(--ease), opacity var(--duration-fast) var(--ease);
 }
 
-.player-artwork:hover { border-color: var(--color-gold); }
+@media (hover: hover) {
+  .player-artwork:hover { border-color: var(--color-gold); }
+}
 
 .artwork-glow {
   position: absolute;
@@ -881,13 +938,19 @@
   border-radius: var(--radius);
   color: var(--color-text-muted);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
   position: relative;
 }
 
-.ctrl-btn:hover {
-  background: var(--color-gold-dim);
-  color: var(--color-gold);
+@media (hover: hover) {
+  .ctrl-btn:hover {
+    background: var(--color-gold-dim);
+    color: var(--color-gold);
+  }
 }
 
 .ctrl-play {
@@ -899,10 +962,12 @@
   border-radius: 50%;
 }
 
-.ctrl-play:hover {
-  background: var(--color-gold);
-  color: #000;
-  box-shadow: var(--shadow-gold);
+@media (hover: hover) {
+  .ctrl-play:hover {
+    background: var(--color-gold);
+    color: #000;
+    box-shadow: var(--shadow-gold);
+  }
 }
 
 .ctrl-btn.active { color: var(--color-gold); }
@@ -996,9 +1061,14 @@
   color: var(--color-text-muted);
   cursor: pointer;
   z-index: 2;
-  transition: all var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
 }
-.expanded-close:hover { color: var(--color-text); background: var(--color-surface-3); }
+@media (hover: hover) {
+  .expanded-close:hover { color: var(--color-text); background: var(--color-surface-3); }
+}
 
 .expanded-inner {
   position: relative;
@@ -1127,12 +1197,17 @@
   border: none;
   color: var(--color-text-muted);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
   border-radius: 50%;
   padding: var(--space-3);
 }
 
-.exp-ctrl-btn:hover { color: var(--color-text); background: var(--color-surface-2); }
+@media (hover: hover) {
+  .exp-ctrl-btn:hover { color: var(--color-text); background: var(--color-surface-2); }
+}
 
 .exp-ctrl-play {
   width: 72px;
@@ -1142,7 +1217,9 @@
   box-shadow: var(--shadow-gold);
 }
 
-.exp-ctrl-play:hover { background: var(--color-gold-light); color: #000; }
+@media (hover: hover) {
+  .exp-ctrl-play:hover { background: var(--color-gold-light); color: #000; }
+}
 .exp-ctrl-sm { padding: var(--space-2); }
 .exp-ctrl-btn.active { color: var(--color-gold); }
 
@@ -1187,4 +1264,14 @@ body.has-global-player .site-footer {
 .settings-head .btn-icon {
   min-width: 44px;
   min-height: 44px;
+}
+
+@media (hover: none) {
+  .hero-play,
+  .nav-btn,
+  .option-chip,
+  .check-chip,
+  #main-menu-panel .settings-body .btn {
+    min-height: 48px;
+  }
 }
