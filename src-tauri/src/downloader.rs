@@ -1,6 +1,6 @@
 use rusqlite::{Connection, Result as SqlResult};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, Emitter};
 use tokio::fs as tfs;
 use serde_json::Value;
@@ -97,21 +97,22 @@ pub fn init_db(app: &AppHandle) -> SqlResult<()> {
     Ok(())
 }
 
-fn get_local_path(app: &AppHandle, use_cache: bool, lang_prefix: &str, relative_path: &str) -> PathBuf {
-    let base_dir = if use_cache { get_cache_dir(app) } else { get_data_dir(app) };
-    let mut full_path = base_dir;
-    full_path.push(lang_prefix);
-    let clean = relative_path.trim_start_matches('/');
-    full_path.push(clean);
-    full_path
+fn get_local_path(base_dir: &Path, lang_prefix: &str, relative_path: &str) -> PathBuf {
+    base_dir.join(lang_prefix).join(relative_path.trim_start_matches('/'))
 }
 
-fn get_local_path_if_exists(app: &AppHandle, lang_prefix: &str, relative_path: &str) -> Option<PathBuf> {
-    let data_path = get_local_path(app, false, lang_prefix, relative_path);
-    if data_path.exists() { return Some(data_path); }
-    let cache_path = get_local_path(app, true, lang_prefix, relative_path);
-    if cache_path.exists() { return Some(cache_path); }
-    None
+fn get_local_path_if_exists(
+    data_dir: &Path,
+    cache_dir: &Path,
+    lang_prefix: &str,
+    relative_path: &str,
+) -> Option<PathBuf> {
+    let data_path = get_local_path(data_dir, lang_prefix, relative_path);
+    if data_path.exists() {
+        return Some(data_path);
+    }
+    let cache_path = get_local_path(cache_dir, lang_prefix, relative_path);
+    cache_path.exists().then_some(cache_path)
 }
 
 #[tauri::command]
@@ -218,42 +219,45 @@ pub async fn get_surah(app: AppHandle, surah_id: u32) -> Result<String, String> 
         .and_then(|index| SURAHS_JSON.get(index as usize))
         .ok_or("Invalid surah")?;
     let mut json: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
+    // Android resolves these paths through a mobile plugin call.
+    let data_dir = get_data_dir(&app);
+    let cache_dir = get_cache_dir(&app);
     if let Value::Array(ref mut ayahs) = json {
         for ayah in ayahs.iter_mut() {
             if let Some(ayah_num) = ayah.get("ayah").and_then(|v| v.as_u64()) {
                 let audio_rel = format!("/audio/{}/{}-{}.mp3", surah_id, surah_id, ayah_num);
                 // check local audio for each language
-                if let Some(p) = get_local_path_if_exists(&app, "bengali", &audio_rel) {
+                if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "bengali", &audio_rel) {
                     ayah["audioLocalBn"] = Value::String(p.to_string_lossy().to_string());
                 }
-                if let Some(p) = get_local_path_if_exists(&app, "english", &audio_rel) {
+                if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "english", &audio_rel) {
                     ayah["audioLocalEn"] = Value::String(p.to_string_lossy().to_string());
                 }
-                if let Some(p) = get_local_path_if_exists(&app, "arabic", &audio_rel) {
+                if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "arabic", &audio_rel) {
                     ayah["audioLocalAr"] = Value::String(p.to_string_lossy().to_string());
                 }
 
                 if let Some(images) = ayah.get_mut("images") {
                     let bn_p = format!("/images/bengaliP/{}/{}-{}.png", surah_id, surah_id, ayah_num);
-                    if let Some(p) = get_local_path_if_exists(&app, "bengali", &bn_p) {
+                    if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "bengali", &bn_p) {
                         images["bengaliPLocal"] = Value::String(p.to_string_lossy().to_string());
                     }
                     let bn_t = format!("/images/bengaliT/{}/{}-{}.png", surah_id, surah_id, ayah_num);
-                    if let Some(p) = get_local_path_if_exists(&app, "bengali", &bn_t) {
+                    if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "bengali", &bn_t) {
                         images["bengaliTLocal"] = Value::String(p.to_string_lossy().to_string());
                     }
                     
                     let en_p = format!("/images/englishP/{}/{}-{}.png", surah_id, surah_id, ayah_num);
-                    if let Some(p) = get_local_path_if_exists(&app, "english", &en_p) {
+                    if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "english", &en_p) {
                         images["englishPLocal"] = Value::String(p.to_string_lossy().to_string());
                     }
                     let en_t = format!("/images/englishT/{}/{}-{}.png", surah_id, surah_id, ayah_num);
-                    if let Some(p) = get_local_path_if_exists(&app, "english", &en_t) {
+                    if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "english", &en_t) {
                         images["englishTLocal"] = Value::String(p.to_string_lossy().to_string());
                     }
                     
                     let ar_img = format!("/images/{}/{}-{}.png", surah_id, surah_id, ayah_num);
-                    if let Some(p) = get_local_path_if_exists(&app, "arabic", &ar_img) {
+                    if let Some(p) = get_local_path_if_exists(&data_dir, &cache_dir, "arabic", &ar_img) {
                         images["arabicLocal"] = Value::String(p.to_string_lossy().to_string());
                     }
                 }
@@ -274,8 +278,11 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
     
     let (tx, mut rx) = tokio::sync::mpsc::channel(100);
     
+    let data_dir = get_data_dir(&app);
+    let cache_dir = get_cache_dir(&app);
     for (lang, full_url, rel_path) in urls {
-        let app_clone = app.clone();
+        let data_path = get_local_path(&data_dir, &lang, &rel_path);
+        let cache_path = get_local_path(&cache_dir, &lang, &rel_path);
         let sem_clone = BACKGROUND_PERMITS.clone();
         let tx_clone = tx.clone();
         
@@ -283,13 +290,11 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
             let _permit = sem_clone.acquire().await;
             let _guard = asset_lock((lang.as_str(), rel_path.trim_start_matches('/'))).lock().await;
             
-            let data_path = get_local_path(&app_clone, false, &lang, &rel_path);
             if data_path.exists() {
                 let _ = tx_clone.send(Ok(())).await;
                 return;
             }
             
-            let cache_path = get_local_path(&app_clone, true, &lang, &rel_path);
             let result = match tfs::read(&cache_path).await {
                 Ok(bytes) => store_media(&data_path, &bytes).await,
                 Err(_) => download_file(&full_url, &data_path).await,
@@ -390,15 +395,17 @@ pub async fn cache_ayah_media(
         _ => return Err("Unsupported media variant".into()),
     };
     let relative = format!("{folder}/{surah_id}/{surah_id}-{ayah}.{extension}");
-    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+    let data_dir = get_data_dir(&app);
+    let cache_dir = get_cache_dir(&app);
+    if let Some(path) = get_local_path_if_exists(&data_dir, &cache_dir, lang, &relative) {
         return Ok(path.to_string_lossy().into_owned());
     }
     let _permit = PLAYBACK_PERMITS.acquire().await.map_err(|e| e.to_string())?;
     let _guard = asset_lock((lang, relative.as_str())).lock().await;
-    if let Some(path) = get_local_path_if_exists(&app, lang, &relative) {
+    if let Some(path) = get_local_path_if_exists(&data_dir, &cache_dir, lang, &relative) {
         return Ok(path.to_string_lossy().into_owned());
     }
-    let path = get_local_path(&app, true, lang, &relative);
+    let path = get_local_path(&cache_dir, lang, &relative);
     download_file(&format!("https://{host}/{relative}"), &path).await?;
     Ok(path.to_string_lossy().into_owned())
 }
