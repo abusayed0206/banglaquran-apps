@@ -1,4 +1,9 @@
 {
   "identifier": "dev.abusayed.quran",
-  "productName": "Bangla Quran"
+  "productName": "Bangla Quran",
+  "bundle": {
+    "android": {
+      "debugApplicationIdSuffix": ".debug"
+    }
+  }
 }

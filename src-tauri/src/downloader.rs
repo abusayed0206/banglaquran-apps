@@ -64,14 +64,6 @@ pub fn get_cache_dir(app: &AppHandle) -> PathBuf {
     path
 }
 
-#[tauri::command]
-pub fn get_local_dirs(app: AppHandle) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    map.insert("data".to_string(), get_data_dir(&app).to_string_lossy().to_string());
-    map.insert("cache".to_string(), get_cache_dir(&app).to_string_lossy().to_string());
-    map
-}
-
 pub fn init_db(app: &AppHandle) -> SqlResult<()> {
     fs::create_dir_all(get_data_dir(app)).unwrap_or_default();
     fs::create_dir_all(get_cache_dir(app)).unwrap_or_default();
@@ -113,19 +105,6 @@ fn get_local_path_if_exists(
     }
     let cache_path = get_local_path(cache_dir, lang_prefix, relative_path);
     cache_path.exists().then_some(cache_path)
-}
-
-#[tauri::command]
-pub async fn get_index(app: AppHandle) -> Result<String, String> {
-    let url = "https://quranapibn.sayed.app/index.json";
-    let data_dir = get_data_dir(&app);
-    let local_path = data_dir.join("index.json");
-    if local_path.exists() {
-        return tfs::read_to_string(&local_path).await.map_err(|e| e.to_string());
-    }
-    let text = GLOBAL_CLIENT.get(url).send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
-    tfs::write(&local_path, &text).await.map_err(|e| e.to_string())?;
-    Ok(text)
 }
 
 #[tauri::command]

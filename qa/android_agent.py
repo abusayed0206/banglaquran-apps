@@ -12,7 +12,7 @@ Each step: screenshot -> model -> one action -> 1.5 s of settling time.
 At the end: crashes and ANRs from logcat, plus a written report.
 
 Usage:
-  python3 qa/android_agent.py OUTDIR [--app-id dev.abusayed.quran] [--steps 25]
+  python3 qa/android_agent.py OUTDIR [--app-id dev.abusayed.quran.debug] [--steps 25]
                                [--width 720] [--model ...] [--serial emulator-5554]
 """
 import argparse
@@ -205,7 +205,7 @@ def crashes(serial, app_id):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("out")
-    parser.add_argument("--app-id", default="dev.abusayed.quran")
+    parser.add_argument("--app-id", default="dev.abusayed.quran.debug")
     parser.add_argument("--steps", type=int, default=35)
     parser.add_argument("--width", type=int, default=720)
     parser.add_argument("--serial", default=None)

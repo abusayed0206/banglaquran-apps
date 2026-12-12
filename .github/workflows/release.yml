@@ -27,6 +27,14 @@ jobs:
       - run: npm ci
       - run: npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis
       - run: npm run tauri:windows:build -- --arch x64 --runner npm
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: bangla-quran-windows
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/msix/*.msixbundle
+          if-no-files-found: error
       - name: Publish Windows packages
         if: github.event_name == 'push'
         env:
