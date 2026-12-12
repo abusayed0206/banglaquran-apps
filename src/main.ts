@@ -867,7 +867,7 @@ function createImageObserver() {
       observer.unobserve(entry.target);
       loadCardImages.get(entry.target)?.();
     }
-  }, { rootMargin: '160px 0px' });
+  }, { rootMargin: '600px 0px' });
   return imageObserver;
 }
 
@@ -1467,7 +1467,9 @@ function setupAudioEvents() {
         polling = false;
       }
     };
-    window.setInterval(() => void refresh(), 350);
+    // Check more often while loading, so the button changes as soon as audio starts.
+    let tick = 0;
+    window.setInterval(() => { if (state.isLoading || ++tick % 4 === 0) void refresh(); }, 90);
     document.addEventListener('visibilitychange', () => void refresh());
   }
   audio.addEventListener('loadstart', () => { if (state.isLoading) setPlayState('loading'); });
