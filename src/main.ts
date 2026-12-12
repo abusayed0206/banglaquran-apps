@@ -1223,6 +1223,7 @@ function togglePlay() {
     playAyah(state.settings.showBismillah ? 0 : 1);
     return;
   }
+  if (playbackState() === 'paused') highlightCurrentAyah();
   if (nativeAndroid) {
     if (!nativeSnapshot?.trackId) playAyah(state.playerIdx);
     else void runNativeCommand(state.isPlaying || state.isLoading ? 'pause' : 'play');
@@ -1351,19 +1352,28 @@ function highlightCurrentAyah(scrollIntoView = true) {
     playingCard?.classList.add('playing');
     highlightedAyah = playingCard;
     playingCardResize.disconnect();
-    if (playingCard) playingCardResize.observe(playingCard);
+    if (playingCard) {
+      playingCardResize.observe(playingCard);
+      const before = playingCard.previousElementSibling;
+      if (before) playingCardResize.observe(before);
+    }
   }
   if (scrollIntoView && playingCard) scrollToPlayingCard(playingCard);
 }
 
+// Cards get their real height only near the screen, so a long smooth scroll
+// would miss its target. Jump when the card is far away.
 function scrollToPlayingCard(card: HTMLElement) {
-  window.scrollTo({ top: ayahScrollTop(card), behavior: 'smooth' });
+  const top = ayahScrollTop(card);
+  if (Math.abs(top - window.scrollY) > 2 * window.innerHeight) jumpTo(top);
+  else window.scrollTo({ top, behavior: 'smooth' });
 }
 
-// Rotating the phone or a late image changes the card's size and moves it off its place.
+// Rotating the phone or a late image changes the size of the card or the one
+// above it and moves the playing ayah off its place.
 const playingCardResize = new ResizeObserver(() => {
   const card = currentAyahCard();
-  if (card && state.isPlaying) scrollToPlayingCard(card);
+  if (card && playbackState() !== 'paused') scrollToPlayingCard(card);
 });
 
 // Centres a card between the app bar and the player. A card taller than that
