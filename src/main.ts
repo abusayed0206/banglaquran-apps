@@ -92,7 +92,7 @@ function defaultSettings(): PlayerState['settings'] {
     repeat: 1,
     showBismillah: true,
     theme: 'dark',
-    audioLanguages: ['arabic'],
+    audioLanguages: ['arabic', 'bengali'],
     appLang: 'bn',
   };
 }
@@ -1350,8 +1350,29 @@ function highlightCurrentAyah(scrollIntoView = true) {
     highlightedAyah?.classList.remove('playing');
     playingCard?.classList.add('playing');
     highlightedAyah = playingCard;
+    playingCardResize.disconnect();
+    if (playingCard) playingCardResize.observe(playingCard);
   }
-  if (scrollIntoView) playingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (scrollIntoView && playingCard) scrollToPlayingCard(playingCard);
+}
+
+function scrollToPlayingCard(card: HTMLElement) {
+  window.scrollTo({ top: ayahScrollTop(card), behavior: 'smooth' });
+}
+
+// Rotating the phone or a late image changes the card's size and moves it off its place.
+const playingCardResize = new ResizeObserver(() => {
+  const card = currentAyahCard();
+  if (card && state.isPlaying) scrollToPlayingCard(card);
+});
+
+// Centres a card between the app bar and the player. A card taller than that
+// space starts just below the app bar so its first line stays visible.
+function ayahScrollTop(card: HTMLElement): number {
+  const top = siteHeader.offsetTop + siteHeader.offsetHeight;
+  const bottom = audioPlayer.hidden ? window.innerHeight : audioPlayer.offsetTop;
+  const rect = card.getBoundingClientRect();
+  return window.scrollY + rect.top - top - Math.max(0, (bottom - top - rect.height) / 2);
 }
 
 // Centre the view on an ayah without animating, so a return to the playing
@@ -1360,9 +1381,7 @@ function positionOnAyah(ayah?: number): boolean {
   if (ayah == null) return false;
   const card = document.getElementById(`ayah-${ayah}`);
   if (!card) return false;
-  const top = window.scrollY + card.getBoundingClientRect().top
-    - (window.innerHeight - card.offsetHeight) / 2;
-  jumpTo(top);
+  jumpTo(ayahScrollTop(card));
   return true;
 }
 
