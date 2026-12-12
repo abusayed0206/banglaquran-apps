@@ -26,3 +26,6 @@ dist-ssr
 # Python leftovers from the QA agent
 __pycache__/
 *.pyc
+
+# Unframed phone captures with real status bars; only the framed store screenshots are kept
+store/screenshots/raw/

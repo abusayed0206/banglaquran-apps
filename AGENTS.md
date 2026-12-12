@@ -17,7 +17,8 @@ You are an expert Rust and Tauri v2 developer assisting in building a cross-plat
 * **Fail-Safe:** If any instruction, API, or architectural path is unclear, stop and explicitly ask the user for clarification before generating code.
 * **Frontend:** Always use Vite + Vanilla TypeScript + TailwindCSS. Avoid framework bloat like React unless explicitly requested.
 
-**Current Focus: Android Expansion**
-* The Windows release is complete and verified. Your immediate next context is bringing Android to production quality. 
+**Current State**
+* Windows and Android ship from the same frontend, so check both platforms when you change shared UI code.
+* Build release packages on GitHub Actions, not locally.
 * Ensure the frontend handles safe-areas correctly and background audio execution (if applicable) aligns with Android OS constraints.
 * The user's Android SDK is located at `C:\software`. Use this path if environment variables need fixing.

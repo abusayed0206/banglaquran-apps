@@ -12,7 +12,7 @@ Each step: screenshot -> model -> one action -> 1.5 s of settling time.
 At the end: crashes and ANRs from logcat, plus a written report.
 
 Usage:
-  python3 qa/android_agent.py OUTDIR [--app-id dev.abusayed.quran] [--steps 25]
+  python3 qa/android_agent.py OUTDIR [--app-id dev.abusayed.quran.debug] [--steps 25]
                                [--width 720] [--model ...] [--serial emulator-5554]
 """
 import argparse
@@ -105,7 +105,7 @@ def shrink(source, target, width):
         return image.size
 
 
-def ask(models, prompt, files=(), timeout=240, rounds=2, scratch=None):
+def ask(models, prompt, files=(), timeout=75, rounds=2, scratch=None):
     """One model turn, falling through the list on any failure (balance, quota, outage),
     then waiting and trying the whole list once more: free tiers have short rate limits."""
     scratch = scratch or tempfile.mkdtemp(prefix="opencode-scratch-")
@@ -121,7 +121,8 @@ def ask(models, prompt, files=(), timeout=240, rounds=2, scratch=None):
             args += ["--", prompt]
             started = time.monotonic()
             try:
-                done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8",
+                done = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True,
+                                      text=True, encoding="utf-8",
                                       errors="replace", timeout=timeout, cwd=scratch,
                                       env={k: v for k, v in os.environ.items() if k != "PWD"})
             except subprocess.TimeoutExpired:
@@ -205,7 +206,7 @@ def crashes(serial, app_id):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("out")
-    parser.add_argument("--app-id", default="dev.abusayed.quran")
+    parser.add_argument("--app-id", default="dev.abusayed.quran.debug")
     parser.add_argument("--steps", type=int, default=35)
     parser.add_argument("--width", type=int, default=720)
     parser.add_argument("--serial", default=None)
@@ -262,7 +263,7 @@ def main(argv=None):
 
         done = perform(args.serial, action, scale_x, scale_y)
         print(f"{step:02d} {used.split('/')[-1]}: {said[:90]} -> {done}", flush=True)
-        history.append(f"{said or '(no observation)'} -> {done}")
+        history.append((step, f"{said or '(no observation)'} -> {done}"))
         signature = json.dumps(action, sort_keys=True)
         repeated = repeated + 1 if signature == last_action else 0
         last_action = signature
@@ -297,7 +298,7 @@ def main(argv=None):
     (out / "report.md").write_text(report, encoding="utf-8")
     (out / "review-model.txt").write_text(used + "\n", encoding="utf-8")
     print(report)
-    return 0
+    return 0 if history else 1
 
 
 if __name__ == "__main__":

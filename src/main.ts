@@ -1,5 +1,6 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getVersion } from "@tauri-apps/api/app";
 import { SURAHS } from "./data/surahs";
 import "./styles.css";
 import { applyTranslations } from "./translate";
@@ -151,7 +152,6 @@ function jumpTo(top: number) {
 const screenHome = $('screen-home');
 const screenSurah = $('screen-surah');
 const screenAbout = $('screen-about');
-const screenAck = $('screen-ack');
 const surahGrid = $('surah-grid');
 const topbarTitle = $('topbar-title');
 const siteHeader = $('site-header');
@@ -164,7 +164,7 @@ const mainMenuPanel = $('main-menu-panel');
 const mainMenuOverlay = $('main-menu-overlay');
 const navHomeSidebar = $('nav-home-sidebar');
 const navAbout = $('nav-about');
-const navAck = $('nav-ack');
+getVersion().then((v) => { $('about-version').textContent = `v${v}`; }).catch(() => {});
 const searchInput = $('surah-search') as HTMLInputElement;
 const filterBtns = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
 const resultsCount = $('results-count');
@@ -277,7 +277,7 @@ async function init() {
     else showHome();
   });
   setupRouteHistory();
-  for (const [link, show] of [[navHomeSidebar, showHome], [navAbout, showAbout], [navAck, showAck]] as const) {
+  for (const [link, show] of [[navHomeSidebar, showHome], [navAbout, showAbout]] as const) {
     link.addEventListener('click', (event) => {
       event.preventDefault();
       closeMainMenu();
@@ -408,15 +408,14 @@ function setupLangToggle() {
     renderFilteredGrid();
     if (currentViewSurahId) { updateSurahMetaText(currentViewSurahId); updateAyahsText(); }
     else if (screenAbout.style.display === 'block') topbarTitle.textContent = getStr('aboutTitle', state.settings.appLang);
-    else if (screenAck.style.display === 'block') topbarTitle.textContent = getStr('ackTitle', state.settings.appLang);
     surahListSearch.dispatchEvent(new Event('input'));
     if (state.playerAyahs.length > 0) updatePlayerInfo();
-    setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
+    setPlayState(playbackState());
   });
 }
 
 // ── Search & Filter ──────────────────────────────
-function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
+function setPage(page: 'home' | 'surah' | 'about') {
   siteHeader.dataset.page = page;
   navBack.hidden = page === 'home';
   mainMenuTrigger.hidden = page !== 'home';
@@ -424,12 +423,15 @@ function setPage(page: 'home' | 'surah' | 'about' | 'ack') {
 
 let suppressRoute = false;
 
-function syncRoute(page: 'home' | 'surah' | 'about' | 'ack', id?: number) {
+function syncRoute(page: 'home' | 'surah' | 'about', id?: number) {
   if (suppressRoute) return;
   const current = history.state as { page?: string; id?: number } | null;
   if (current?.page === page && current?.id === id) return;
   const hash = page === 'home' ? '#/' : page === 'surah' ? `#/surah/${id}` : `#/${page}`;
-  history.pushState({ page, id }, '', hash);
+  // Moving between surahs (auto-advance, next/prev, list) replaces the entry so
+  // back always returns to the page the reader was opened from.
+  if (page === 'surah' && current?.page === 'surah') history.replaceState({ page, id }, '', hash);
+  else history.pushState({ page, id }, '', hash);
 }
 
 // Keeps the Android back gesture, the in-app back arrow and the web history
@@ -443,10 +445,9 @@ function setupRouteHistory() {
     void showSurah(deepLinkId);
     suppressRoute = false;
   } else {
-    const page = location.hash === '#/about' ? 'about' : location.hash === '#/ack' ? 'ack' : 'home';
+    const page = location.hash === '#/about' ? 'about' : 'home';
     history.replaceState({ page }, '', page === 'home' ? '#/' : '#/' + page);
     if (page === 'about') showAbout();
-    if (page === 'ack') showAck();
   }
   window.addEventListener('popstate', (event) => {
     closeMainMenu();
@@ -458,7 +459,6 @@ function setupRouteHistory() {
     suppressRoute = true;
     if (route.page === 'surah' && route.id) void showSurah(route.id);
     else if (route.page === 'about') showAbout();
-    else if (route.page === 'ack') showAck();
     else showHome();
     suppressRoute = false;
   });
@@ -469,7 +469,6 @@ function showHome() {
   parkView();
   screenSurah.style.display = 'none';
   screenAbout.style.display = 'none';
-  screenAck.style.display = 'none';
   screenHome.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('home');
@@ -491,7 +490,6 @@ function showAbout() {
   parkView();
   screenHome.style.display = 'none';
   screenSurah.style.display = 'none';
-  screenAck.style.display = 'none';
   screenAbout.style.display = 'block';
   btnDownloadAll.style.display = 'none';
   setPage('about');
@@ -508,37 +506,16 @@ function showAbout() {
   }
 }
 
-function showAck() {
-  viewRequest++;
-  parkView();
-  screenHome.style.display = 'none';
-  screenSurah.style.display = 'none';
-  screenAbout.style.display = 'none';
-  screenAck.style.display = 'block';
-  btnDownloadAll.style.display = 'none';
-  setPage('ack');
-  syncRoute('ack');
-  topbarTitle.textContent = getStr("ackTitle", state.settings.appLang);
-  window.scrollTo(0, 0);
-  currentViewSurahId = null;
-  if (currentPlayerSurahId) {
-    audioPlayer.hidden = false;
-    document.body.classList.add('has-global-player');
-  } else {
-    audioPlayer.hidden = true;
-    document.body.classList.remove('has-global-player');
-  }
-}
-
 async function showSurah(id: number, autoplay = false, focusAyah?: number) {
   const request = ++viewRequest;
   parkView();
   currentViewSurahId = id;
+  const viewState = currentPlayerSurahId === id ? playbackState() : 'paused';
+  headerPlayText.textContent = updatePlayButton(headerPlayBtn, viewState);
   
   // Only sync the view play state to match the background player
   screenHome.style.display = 'none';
   screenAbout.style.display = 'none';
-  screenAck.style.display = 'none';
   screenSurah.style.display = 'block';
   btnDownloadAll.style.display = 'inline-flex';
   setPage('surah');
@@ -597,16 +574,16 @@ async function showSurah(id: number, autoplay = false, focusAyah?: number) {
   ayahList.replaceChildren();
   
   try {
-    const data: any = JSON.parse(await invoke("get_surah", { surahId: id }));
+    const data: any = JSON.parse(await invoke<string>("get_surah", { surahId: id }));
     if (request !== viewRequest) return;
     const rawAyahs = Array.isArray(data) ? data : (data.ayahs || []);
     if (!rawAyahs.length) throw new Error('Empty surah');
     state.viewAyahs = rawAyahs.map((a: any) => ({ ...a, surah: id }));
     loadingState.hidden = true;
     ayahList.hidden = false;
-    renderAyahs(state.viewAyahs);
-    const playingAyah = settleViewPlayback(id, autoplay);
-    const targetAyah = focusAyah ?? playingAyah;
+    renderAyahs(state.viewAyahs, focusAyah ?? viewedPlayingAyah(id));
+    const settledAyah = settleViewPlayback(id, autoplay);
+    const targetAyah = focusAyah ?? settledAyah;
     if (targetAyah != null) positionOnAyah(targetAyah);
   } catch (e: any) {
     if (request !== viewRequest) return;
@@ -640,6 +617,9 @@ function updateSurahMetaText(id: number) {
 
 
 function updateAyahsText() {
+  ayahList.querySelectorAll<HTMLElement>('.play-ayah-btn').forEach(button => {
+    if (button !== activeAyahButton) updatePlayButton(button, 'paused');
+  });
   const badges = document.querySelectorAll('.ayah-num-badge');
   badges.forEach(badge => {
     const article = badge.closest('.ayah-card');
@@ -692,13 +672,12 @@ function getStatusIcon(id: number) {
   </button>`;
 }
 
-function playButtonMarkup(id: number): string {
-  const lang = state.settings.appLang;
-  return `<button class="card-play" data-surah="${id}" aria-label="${getStr('playSurahAria', lang)}" title="${getStr('playSurahAria', lang)}">
+const PLAY_ICONS = `
+  <span class="play-icons" aria-hidden="true">
     <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-    <svg class="icon-loading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;animation:spin 0.8s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-  </button>`;
-}
+    <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    <svg class="icon-loading" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+  </span>`;
 
 function renderGrid(surahs: typeof SURAHS) {
   surahGrid.innerHTML = '';
@@ -723,7 +702,7 @@ function renderGrid(surahs: typeof SURAHS) {
       </div>
       <span class="card-arabic" lang="ar" dir="rtl">${surah.arabic}</span>
       <div class="card-actions">
-        ${playButtonMarkup(surah.id)}
+        <button class="card-play" data-surah="${surah.id}">${PLAY_ICONS}</button>
         ${getStatusIcon(surah.id)}
       </div>
     `;
@@ -750,7 +729,11 @@ function renderGrid(surahs: typeof SURAHS) {
       playBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        void showSurah(surah.id, true);
+        if (currentPlayerSurahId === surah.id && playbackState() !== 'paused') {
+          togglePlay();
+        } else {
+          void showSurah(surah.id, true);
+        }
       });
     }
   });
@@ -758,22 +741,12 @@ function renderGrid(surahs: typeof SURAHS) {
   updateGridPlaybackState();
 }
 
-function updateGridPlaybackState() {
+function updateGridPlaybackState(playback = playbackState()) {
   const buttons = document.querySelectorAll<HTMLButtonElement>('.card-play');
-  if (buttons.length === 0) return;
   buttons.forEach(btn => {
-    const id = Number(btn.dataset.surah);
-    const isCurrent = currentPlayerSurahId === id;
-    const playing = isCurrent && state.isPlaying;
-    const loading = isCurrent && state.isLoading;
-    btn.classList.toggle('is-active', playing);
-    (btn.querySelector('.icon-play') as HTMLElement).style.display = loading ? 'none' : 'block';
-    (btn.querySelector('.icon-loading') as HTMLElement).style.display = loading ? 'block' : 'none';
-    const card = btn.closest('.surah-card');
-    if (card) card.classList.toggle('is-playing', playing);
-    const label = getStr(playing ? 'openPlayingSurahAria' : 'playSurahAria', state.settings.appLang);
-    btn.setAttribute('aria-label', label);
-    btn.title = label;
+    const rowState = currentPlayerSurahId === Number(btn.dataset.surah) ? playback : 'paused';
+    btn.title = updatePlayButton(btn, rowState, 'playSurahAria');
+    btn.closest('.surah-card')?.classList.toggle('is-playing', rowState === 'playing');
   });
 }
 
@@ -894,27 +867,21 @@ function createImageObserver() {
       observer.unobserve(entry.target);
       loadCardImages.get(entry.target)?.();
     }
-  }, { rootMargin: '600px 0px' });
+  }, { rootMargin: '160px 0px' });
   return imageObserver;
 }
 
 function observePendingImages(cards: HTMLElement[]) {
   const observer = createImageObserver();
-  cards.forEach((card, index) => {
-    const load = loadCardImages.get(card);
-    if (!load) return;
-    if (index < 3) load();
-    else observer.observe(card);
-  });
+  for (const card of cards) {
+    if (loadCardImages.has(card)) observer.observe(card);
+  }
 }
 
 // Puts the stored cards back, keeps the reader at the requested ayah (or the
 // remembered position) and only then resumes lazy image loading.
 function restoreViewSnapshot(id: number, snapshot: ViewSnapshot, autoplay: boolean, focusAyah?: number) {
   const cards = snapshot.cards;
-  // The entrance animation belongs to the first render; replaying it for every
-  // card would make the return look slower than a fresh load.
-  for (const card of cards) card.style.animation = 'none';
   ayahList.replaceChildren(...cards);
   // Cards re-render their own labels, so only a language change needs a pass.
   if (snapshot.lang !== state.settings.appLang) {
@@ -926,14 +893,12 @@ function restoreViewSnapshot(id: number, snapshot: ViewSnapshot, autoplay: boole
   observePendingImages(cards);
 }
 
-function renderAyahs(ayahs: AyahData[]) {
+function renderAyahs(ayahs: AyahData[], focusAyah?: number) {
   const s = state.settings;
   const toShow = s.showBismillah ? ayahs : ayahs.filter(a => a.ayah !== 0);
   const scripts = s.multiScripts.length > 0 ? s.multiScripts : ['arabicP'];
-
-  createImageObserver();
-  ayahList.replaceChildren();
-  toShow.forEach((ayah, visibleIndex) => {
+  const first = toShow.find(ayah => ayah.ayah === focusAyah) ?? toShow[0];
+  const cards = toShow.map(ayah => {
     const isBismillah = ayah.ayah === 0;
     const realIdx = ayahs.indexOf(ayah);
 
@@ -963,9 +928,8 @@ function renderAyahs(ayahs: AyahData[]) {
       <div class="ayah-header">
         ${numBadge}
         <div class="ayah-actions">
-          <button class="btn btn-icon btn-ghost play-ayah-btn" data-idx="${realIdx}">
-            <svg class="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+          <button class="btn btn-icon btn-ghost play-ayah-btn" aria-label="${getStr('play', state.settings.appLang)}" data-idx="${realIdx}">
+            ${PLAY_ICONS}
           </button>
         </div>
       </div>
@@ -998,11 +962,20 @@ function renderAyahs(ayahs: AyahData[]) {
       });
     });
 
-    card.querySelector('.play-ayah-btn')!.addEventListener('click', () => { startPlayFromView(realIdx); });
-    ayahList.appendChild(card);
-    if (visibleIndex < 3) loadCardImages.get(card)?.();
-    else imageObserver!.observe(card);
+    card.querySelector('.play-ayah-btn')!.addEventListener('click', () => {
+      if (currentViewSurahId === currentPlayerSurahId &&
+          state.viewAyahs[realIdx]?.ayah === state.playerAyahs[state.playerIdx]?.ayah &&
+          playbackState() !== 'paused') {
+        togglePlay();
+      } else {
+        startPlayFromView(realIdx);
+      }
+    });
+    if (ayah === first) loadCardImages.get(card)?.();
+    return card;
   });
+  ayahList.replaceChildren(...cards);
+  observePendingImages(cards);
   snapshotView(ayahs);
 }
 
@@ -1061,12 +1034,14 @@ function applyNativeState(snapshot: NativePlaybackState) {
   }
   const positionMs = snapshot.trackId ? snapshot.positionMs : (snapshot.resumePositionMs ?? 0);
   const pct = snapshot.durationMs ? Math.min(100, 100 * positionMs / snapshot.durationMs) : 0;
-  progressFill.style.width = expProgressFill.style.width = `${pct}%`;
-  expTimeCur.textContent = formatTime(positionMs / 1000);
-  expTimeDur.textContent = formatTime(snapshot.durationMs / 1000);
+  setProgress(pct);
+  const currentTime = formatTime(positionMs / 1000);
+  const duration = formatTime(snapshot.durationMs / 1000);
+  if (expTimeCur.textContent !== currentTime) expTimeCur.textContent = currentTime;
+  if (expTimeDur.textContent !== duration) expTimeDur.textContent = duration;
   const playButtonHint = snapshot.error ? getStr('retryPlayback', state.settings.appLang) : '';
-  btnPlay.title = expBtnPlay.title = playButtonHint;
-  audioPlayer.hidden = false;
+  if (btnPlay.title !== playButtonHint) btnPlay.title = expBtnPlay.title = playButtonHint;
+  if (audioPlayer.hidden) audioPlayer.hidden = false;
 }
 
 async function runNativeCommand(action: string, payload?: object) {
@@ -1205,7 +1180,7 @@ function updateDesktopProgress() {
   const elapsed = desktopClips.slice(0, desktopClipIndex).reduce((sum, item) => sum + item.duration, 0)
     + (loaded ? audio.currentTime : 0);
   const pct = total > 0 ? Math.min(100, elapsed / total * 100) : 0;
-  progressFill.style.width = expProgressFill.style.width = `${pct}%`;
+  setProgress(pct);
   expTimeCur.textContent = formatTime(elapsed);
   expTimeDur.textContent = formatTime(total);
 }
@@ -1297,48 +1272,42 @@ function nextAyah() {
   if (idx < state.playerAyahs.length) playAyah(idx);
 }
 
-function setPlayState(s: 'playing' | 'paused' | 'loading') {
-  const isMatching = currentViewSurahId === currentPlayerSurahId;
-  const lang = state.settings.appLang;
-  const buttonLabel = getStr(s === 'playing' ? 'pause' : s === 'loading' ? 'buffering' : 'play', lang);
+let activeAyahButton: HTMLElement | null = null;
+let highlightedAyah: HTMLElement | null = null;
 
-  // Global Player buttons
-  [btnPlay, expBtnPlay].forEach(btn => {
-    if (!btn) return;
-    btn.setAttribute('aria-label', buttonLabel);
-    const play = btn.querySelector('.icon-play') as HTMLElement;
-    const pause = btn.querySelector('.icon-pause') as HTMLElement;
-    const loading = btn.querySelector('.icon-loading') as HTMLElement;
-    if (play) play.style.display = s === 'playing' ? 'none' : s === 'paused' ? 'block' : 'none';
-    if (pause) pause.style.display = s === 'playing' ? 'block' : 'none';
-    if (loading) loading.style.display = s === 'loading' ? 'block' : 'none';
-  });
+function currentAyahCard(): HTMLElement | null {
+  if (currentViewSurahId !== currentPlayerSurahId) return null;
+  return document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
+}
 
-  // View Top Play Button
-  if (headerPlayBtn) {
-    const play = headerPlayBtn.querySelector('.icon-play') as HTMLElement;
-    const pause = headerPlayBtn.querySelector('.icon-pause') as HTMLElement;
-    const loading = headerPlayBtn.querySelector('.icon-loading') as HTMLElement;
-    if (play) play.style.display = (isMatching && s !== 'paused') ? 'none' : 'block';
-    if (pause) pause.style.display = (isMatching && s === 'playing') ? 'block' : 'none';
-    if (loading) loading.style.display = (isMatching && s === 'loading') ? 'block' : 'none';
-  }
+type PlayState = 'playing' | 'paused' | 'loading';
 
-  if (headerPlayText) {
-    headerPlayText.textContent = isMatching ? buttonLabel : getStr('play', lang);
-  }
+function playbackState(): PlayState {
+  return state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused';
+}
 
-  // Ayah specific buttons
-  document.querySelectorAll('.play-ayah-btn').forEach(btn => {
-    const play = btn.querySelector('.icon-play') as HTMLElement;
-    const pause = btn.querySelector('.icon-pause') as HTMLElement;
-    const idx = parseInt(btn.getAttribute('data-idx') || '-1');
-    const isActive = (isMatching && idx === state.playerIdx);
-    if (play) play.style.display = (isActive && s === 'playing') ? 'none' : 'block';
-    if (pause) pause.style.display = (isActive && s === 'playing') ? 'block' : 'none';
-  });
+function updatePlayButton(button: HTMLElement, playback: PlayState, playKey: 'play' | 'playSurahAria' = 'play'): string {
+  button.classList.toggle('is-playing', playback === 'playing');
+  button.classList.toggle('is-loading', playback === 'loading');
+  const label = getStr(playback === 'playing' ? 'pause' : playback === 'loading' ? 'buffering' : playKey, state.settings.appLang);
+  if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+  return label;
+}
 
-  updateGridPlaybackState();
+function setPlayState(playback: PlayState) {
+  updatePlayButton(btnPlay, playback);
+  updatePlayButton(expBtnPlay, playback);
+  const viewState = currentViewSurahId === currentPlayerSurahId ? playback : 'paused';
+  headerPlayText.textContent = updatePlayButton(headerPlayBtn, viewState);
+
+  const nextButton = viewState === 'paused'
+    ? null
+    : currentAyahCard()?.querySelector<HTMLElement>('.play-ayah-btn') ?? null;
+  if (activeAyahButton && activeAyahButton !== nextButton) updatePlayButton(activeAyahButton, 'paused');
+  if (nextButton) updatePlayButton(nextButton, viewState);
+  activeAyahButton = nextButton;
+
+  updateGridPlaybackState(playback);
 }
 
 function updatePlayerInfo() {
@@ -1376,23 +1345,13 @@ function updatePlayerInfo() {
 }
 
 function highlightCurrentAyah(scrollIntoView = true) {
-  document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
-  document.querySelectorAll('.ayah-card .icon-play').forEach((el: any) => el.style.display = 'block');
-  document.querySelectorAll('.ayah-card .icon-pause').forEach((el: any) => el.style.display = 'none');
-  
-  if (currentViewSurahId !== currentPlayerSurahId) return;
-  
-  const playingCard = document.getElementById(`ayah-${state.playerAyahs[state.playerIdx]?.ayah}`);
-  if (playingCard) {
-    playingCard.classList.add('playing');
-    const playIcon = playingCard.querySelector('.icon-play') as HTMLElement;
-    const pauseIcon = playingCard.querySelector('.icon-pause') as HTMLElement;
-    if (playIcon) playIcon.style.display = state.isPlaying ? 'none' : 'block';
-    if (pauseIcon) pauseIcon.style.display = state.isPlaying ? 'block' : 'none';
-    
-    // Auto scroll the playing card so it stays in view
-    if (scrollIntoView) playingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const playingCard = currentAyahCard();
+  if (highlightedAyah !== playingCard) {
+    highlightedAyah?.classList.remove('playing');
+    playingCard?.classList.add('playing');
+    highlightedAyah = playingCard;
   }
+  if (scrollIntoView) playingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // Centre the view on an ayah without animating, so a return to the playing
@@ -1409,12 +1368,19 @@ function positionOnAyah(ayah?: number): boolean {
 
 // Reconnects a freshly displayed surah to the background player and reports
 // the ayah the view should land on when playback is already positioned here.
+function viewedPlayingAyah(id: number): number | undefined {
+  const hasNativeTrack = !!(nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId);
+  if (currentPlayerSurahId === id && (state.isPlaying || hasNativeTrack)) {
+    return state.playerAyahs[state.playerIdx]?.ayah;
+  }
+}
+
 function settleViewPlayback(id: number, autoplay: boolean): number | undefined {
   const hasNativeTrack = !!(nativeSnapshot?.trackId || nativeSnapshot?.resumeTrackId);
   const playingHere = currentPlayerSurahId === id && (state.isPlaying || hasNativeTrack);
   if (playingHere) {
     highlightCurrentAyah(false);
-    setPlayState(state.isLoading ? 'loading' : state.isPlaying ? 'playing' : 'paused');
+    setPlayState(playbackState());
   }
   const playingAyah = playingHere ? state.playerAyahs[state.playerIdx]?.ayah : undefined;
 
@@ -1449,6 +1415,13 @@ function formatTime(s: number): string {
   return `${m}:${sec.toString().padStart(2, '0')}`;
 }
 
+function setProgress(percent: number) {
+  const transform = `scaleX(${percent / 100})`;
+  if (progressFill.style.transform !== transform) {
+    progressFill.style.transform = expProgressFill.style.transform = transform;
+  }
+}
+
 function setupAudioEvents() {
   if (nativeAndroid) {
     let polling = false;
@@ -1469,8 +1442,8 @@ function setupAudioEvents() {
     document.addEventListener('visibilitychange', () => void refresh());
   }
   audio.addEventListener('loadstart', () => { if (state.isLoading) setPlayState('loading'); });
-  audio.addEventListener('play', () => { state.isPlaying = true; setPlayState('playing'); });
-  audio.addEventListener('pause', () => { state.isPlaying = false; setPlayState('paused'); });
+  audio.addEventListener('playing', () => { state.isPlaying = true; setPlayState('playing'); });
+  audio.addEventListener('pause', () => { state.isPlaying = false; setPlayState(playbackState()); });
   
   audio.addEventListener('timeupdate', updateDesktopProgress);
   audio.addEventListener('durationchange', updateDesktopProgress);
@@ -1660,6 +1633,8 @@ function closeMainMenu() {
 function setupSurahListMenu() {
   surahListClose.addEventListener('click', closeMainMenu);
   $('surah-list-trigger').addEventListener('click', () => {
+    // Built on open so the list exists on a fresh launch and marks the current surah.
+    renderList(surahListSearch.value.toLowerCase());
     setPanelOpen(surahListPanel, true, $('surah-list-trigger'), surahListClose);
     mainMenuOverlay.classList.add('visible');
     const active = surahMenuListContainer.querySelector('.surah-menu-item.active');
@@ -1695,11 +1670,6 @@ function setupSurahListMenu() {
   };
   
   surahListSearch.addEventListener('input', () => renderList(surahListSearch.value.toLowerCase()));
-  
-  // We re-render the list when opening so the active state is correct
-  mainMenuTrigger.addEventListener('click', () => {
-    if (currentViewSurahId) renderList(surahListSearch.value.toLowerCase());
-  });
 }
 
 function syncSettingsUI() {
@@ -1745,7 +1715,7 @@ function setupSettingsUI() {
       if (currentViewSurahId) {
         renderAyahs(state.viewAyahs);
         highlightCurrentAyah();
-        setPlayState(state.isPlaying ? 'playing' : (state.isLoading ? 'loading' : 'paused'));
+        setPlayState(playbackState());
       }
     });
   });
@@ -1767,7 +1737,7 @@ function setupSettingsUI() {
     if(currentViewSurahId) {
       renderAyahs(state.viewAyahs);
       highlightCurrentAyah();
-      setPlayState(state.isPlaying ? 'playing' : (state.isLoading ? 'loading' : 'paused'));
+      setPlayState(playbackState());
     }
   });
 
@@ -1801,6 +1771,11 @@ function setupSettingsUI() {
 function setupThemeToggle() {
   const currentTheme = localStorage.getItem('qr-theme') || 'dark';
   document.documentElement.setAttribute('data-theme', currentTheme);
+  // Status/navigation bar icons must contrast with the theme behind them.
+  const syncSystemBars = (theme: string) => {
+    if (nativeAndroid) nativeCommand('systemBars', { light: theme === 'light' }).catch(() => {});
+  };
+  syncSystemBars(currentTheme);
   
   const iconSun = themeBtn.querySelector(".icon-sun") as HTMLElement;
   const iconMoon = themeBtn.querySelector(".icon-moon") as HTMLElement;
@@ -1812,6 +1787,7 @@ function setupThemeToggle() {
     const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     localStorage.setItem('qr-theme', t);
+    syncSystemBars(t);
     if (t === "dark") { iconSun.style.display = ""; iconMoon.style.display = "none"; }
     else { iconSun.style.display = "none"; iconMoon.style.display = ""; }
     setTimeout(() => document.documentElement.classList.remove('theme-switching'), 50);

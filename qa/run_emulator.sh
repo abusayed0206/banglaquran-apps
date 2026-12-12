@@ -6,7 +6,7 @@
 # compound command has to live here instead.
 set -eu
 
-APP_ID="${APP_ID:-dev.abusayed.quran}"
+APP_ID="${APP_ID:-dev.abusayed.quran.debug}"
 STEPS="${STEPS:-35}"
 OUT="${PWD}/results/android-qa"
 mkdir -p "$OUT"

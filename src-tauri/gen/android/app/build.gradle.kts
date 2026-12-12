@@ -53,6 +53,8 @@ extensions.configure<ApplicationExtension> {
     }
     buildTypes {
         getByName("debug") {
+            // Installs beside the Play version, which is signed with another key.
+            applicationIdSuffix = ".debug"
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isMinifyEnabled = false

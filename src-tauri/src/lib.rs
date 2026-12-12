@@ -1,11 +1,5 @@
 mod downloader;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -20,12 +14,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            greet,
-            downloader::get_index,
             downloader::get_surah,
             downloader::download_surah_media,
             downloader::get_download_statuses,
-            downloader::get_local_dirs,
             downloader::delete_surah_media,
             downloader::cache_ayah_media
         ])

@@ -18,6 +18,7 @@ async fn dispatch(
         "state" => "getState",
         "volume" => "setVolume",
         "stop" => "stop",
+        "systemBars" => "setSystemBars",
         _ => return Err("Unknown playback command".into()),
     };
     player.run_mobile_plugin_async(command, payload.unwrap_or_else(|| serde_json::json!({})))

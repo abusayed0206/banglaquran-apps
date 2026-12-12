@@ -44,7 +44,6 @@ export function applyTranslations(lang: AppLanguage) {
   document.querySelector('#main-menu-panel .settings-title')!.textContent = t.menu;
   el('nav-home-sidebar', t.home);
   el('nav-about', t.about);
-  el('nav-ack', t.acknowledgments);
   
   // Surah list menu
   document.querySelector('#surah-list-panel .settings-title')!.textContent = t.selectSurah;
@@ -69,33 +68,14 @@ export function applyTranslations(lang: AppLanguage) {
   document.querySelector('#next-surah-btn .nav-btn-label')!.textContent = t.next;
   
   // About screen
-  el('about-title', t.aboutTitle);
-  el('about-subtitle', t.aboutSubtitle);
-  const bio = document.getElementById('dev-bio');
-  if (bio) bio.innerHTML = t.devBio;
-  const devLinks = [t.personalWebsite, t.appCatalog, t.linkedin, t.github, t.contact];
+  el('about-app-name', t.appTitle);
+  el('dev-bio', t.devBio);
+  el('about-credit', t.contentCredit);
+  const devLinks = [t.website, t.contact, t.privacyPolicy];
   document.querySelectorAll('.dev-link-label').forEach((label, index) => {
     label.textContent = devLinks[index];
   });
-  
-  // Ack screen
-  el('ack-title', t.ackTitle);
-  el('ack-subtitle', t.ackSubtitle);
-  el('ack-intro', t.ackIntro);
-  el('ack-quran-title', t.ackQurangovbdTitle);
-  const qDesc = document.getElementById('ack-quran-desc');
-  if(qDesc) qDesc.innerHTML = t.ackQurangovbdDesc;
-  el('ack-cf-title', t.ackCloudflareTitle);
-  const cfDesc = document.getElementById('ack-cf-desc');
-  if(cfDesc) cfDesc.innerHTML = t.ackCloudflareDesc;
-  el('ack-tauri-title', t.ackTauriTitle);
-  const tauriDesc = document.getElementById('ack-tauri-desc');
-  if(tauriDesc) tauriDesc.innerHTML = t.ackTauriDesc;
-  el('ack-lucide-title', t.ackLucideTitle);
-  const lucideDesc = document.getElementById('ack-lucide-desc');
-  if(lucideDesc) lucideDesc.innerHTML = t.ackLucideDesc;
 
-  
   // Settings screen
   document.querySelector('#settings-panel .settings-title')!.textContent = t.settings;
   const settingLabels = document.querySelectorAll('.setting-label');

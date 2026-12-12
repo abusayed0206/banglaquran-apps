@@ -26,7 +26,7 @@ Locally, against any running device:
 
 ```bash
 adb install -r quran.apk
-adb shell monkey -p dev.abusayed.quran -c android.intent.category.LAUNCHER 1
+adb shell monkey -p dev.abusayed.quran.debug -c android.intent.category.LAUNCHER 1
 python qa/android_agent.py results/android-qa --steps 20
 ```
 

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://quran.sayed.app/sitemap-index.xml

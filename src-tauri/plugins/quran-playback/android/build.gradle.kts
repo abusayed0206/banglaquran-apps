@@ -37,5 +37,7 @@ dependencies {
     implementation("androidx.media3:media3-datasource:1.11.1")
     implementation("androidx.media3:media3-database:1.11.1")
 
+    // Already in the app via appcompat; declared so the plugin can use WindowCompat.
+    implementation("androidx.core:core:1.13.1")
     implementation(project(":tauri-android"))
 }
