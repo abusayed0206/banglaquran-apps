@@ -263,7 +263,7 @@ def main(argv=None):
 
         done = perform(args.serial, action, scale_x, scale_y)
         print(f"{step:02d} {used.split('/')[-1]}: {said[:90]} -> {done}", flush=True)
-        history.append(f"{said or '(no observation)'} -> {done}")
+        history.append((step, f"{said or '(no observation)'} -> {done}"))
         signature = json.dumps(action, sort_keys=True)
         repeated = repeated + 1 if signature == last_action else 0
         last_action = signature
