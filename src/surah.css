@@ -1276,3 +1276,13 @@ body.has-global-player .site-footer {
     min-height: 48px;
   }
 }
+
+/* Phones in landscape */
+@media (max-height: 500px) {
+  .audio-player { bottom: calc(var(--space-1) + env(safe-area-inset-bottom, 0px)); }
+  .player-inner { padding-block: var(--space-1); }
+  .player-artwork { width: 40px; height: 40px; }
+  .ctrl-play { width: 44px; height: 44px; }
+  .ayah-card { padding-block: var(--space-2); }
+  .ayah-header { margin-bottom: 0; }
+}

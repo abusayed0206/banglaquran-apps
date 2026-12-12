@@ -92,7 +92,7 @@ function defaultSettings(): PlayerState['settings'] {
     repeat: 1,
     showBismillah: true,
     theme: 'dark',
-    audioLanguages: ['arabic'],
+    audioLanguages: ['arabic', 'bengali'],
     appLang: 'bn',
   };
 }
@@ -867,7 +867,7 @@ function createImageObserver() {
       observer.unobserve(entry.target);
       loadCardImages.get(entry.target)?.();
     }
-  }, { rootMargin: '160px 0px' });
+  }, { rootMargin: '600px 0px' });
   return imageObserver;
 }
 
@@ -1223,6 +1223,7 @@ function togglePlay() {
     playAyah(state.settings.showBismillah ? 0 : 1);
     return;
   }
+  if (playbackState() === 'paused') highlightCurrentAyah();
   if (nativeAndroid) {
     if (!nativeSnapshot?.trackId) playAyah(state.playerIdx);
     else void runNativeCommand(state.isPlaying || state.isLoading ? 'pause' : 'play');
@@ -1350,8 +1351,38 @@ function highlightCurrentAyah(scrollIntoView = true) {
     highlightedAyah?.classList.remove('playing');
     playingCard?.classList.add('playing');
     highlightedAyah = playingCard;
+    playingCardResize.disconnect();
+    if (playingCard) {
+      playingCardResize.observe(playingCard);
+      const before = playingCard.previousElementSibling;
+      if (before) playingCardResize.observe(before);
+    }
   }
-  if (scrollIntoView) playingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (scrollIntoView && playingCard) scrollToPlayingCard(playingCard);
+}
+
+// Cards get their real height only near the screen, so a long smooth scroll
+// would miss its target. Jump when the card is far away.
+function scrollToPlayingCard(card: HTMLElement) {
+  const top = ayahScrollTop(card);
+  if (Math.abs(top - window.scrollY) > 2 * window.innerHeight) jumpTo(top);
+  else window.scrollTo({ top, behavior: 'smooth' });
+}
+
+// Rotating the phone or a late image changes the size of the card or the one
+// above it and moves the playing ayah off its place.
+const playingCardResize = new ResizeObserver(() => {
+  const card = currentAyahCard();
+  if (card && playbackState() !== 'paused') scrollToPlayingCard(card);
+});
+
+// Centres a card between the app bar and the player. A card taller than that
+// space starts just below the app bar so its first line stays visible.
+function ayahScrollTop(card: HTMLElement): number {
+  const top = siteHeader.offsetTop + siteHeader.offsetHeight;
+  const bottom = audioPlayer.hidden ? window.innerHeight : audioPlayer.offsetTop;
+  const rect = card.getBoundingClientRect();
+  return window.scrollY + rect.top - top - Math.max(0, (bottom - top - rect.height) / 2);
 }
 
 // Centre the view on an ayah without animating, so a return to the playing
@@ -1360,9 +1391,7 @@ function positionOnAyah(ayah?: number): boolean {
   if (ayah == null) return false;
   const card = document.getElementById(`ayah-${ayah}`);
   if (!card) return false;
-  const top = window.scrollY + card.getBoundingClientRect().top
-    - (window.innerHeight - card.offsetHeight) / 2;
-  jumpTo(top);
+  jumpTo(ayahScrollTop(card));
   return true;
 }
 
@@ -1438,7 +1467,9 @@ function setupAudioEvents() {
         polling = false;
       }
     };
-    window.setInterval(() => void refresh(), 350);
+    // Check more often while loading, so the button changes as soon as audio starts.
+    let tick = 0;
+    window.setInterval(() => { if (state.isLoading || ++tick % 4 === 0) void refresh(); }, 90);
     document.addEventListener('visibilitychange', () => void refresh());
   }
   audio.addEventListener('loadstart', () => { if (state.isLoading) setPlayState('loading'); });

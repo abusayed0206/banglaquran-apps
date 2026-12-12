@@ -3,7 +3,7 @@ body::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
-  height: env(safe-area-inset-top, 0px);
+  height: calc(env(safe-area-inset-top, 0px) + var(--header-gap));
   z-index: 59;
   background-color: var(--color-bg);
   pointer-events: none;
@@ -476,7 +476,7 @@ body::before {
 
 .surah-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: var(--space-4);
 }
 
@@ -624,6 +624,7 @@ body::before {
 
 .card-meta {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -795,7 +796,6 @@ body::before {
   .surah-grid .surah-card { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); gap: var(--space-3); }
   .surah-grid .surah-card .card-arabic { display: none; }
   .surah-grid .surah-card .card-bengali { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .surah-grid .surah-card .card-meta { white-space: nowrap; }
   .surah-grid .surah-card .card-number { width: 40px; height: 40px; }
   .filter-btn { min-height: 44px; }
 }
