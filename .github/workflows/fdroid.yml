@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: fdroid-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -99,7 +99,7 @@ jobs:
 
           mkdir -p "$home"/{metadata,build,tmp,unsigned,logs,srclibs}
           # The signed reference is published only after both unsigned builds agree.
-          sed -E "/^(Binaries|AllowedAPKSigningKeys):/d; s/^(    commit: ).*/\1$commit/" "docs/fdroid/$APP_ID.yml" > "$home/metadata/$APP_ID.yml"
+          sed -E "/^Binaries:/,+1d; /^AllowedAPKSigningKeys:/d; s/^(    commit: ).*/\1$commit/" "docs/fdroid/$APP_ID.yml" > "$home/metadata/$APP_ID.yml"
           chown -R vagrant "$home" /srv/app.git
           cd "$home"
           sudo --preserve-env --user vagrant env HOME="$home" \

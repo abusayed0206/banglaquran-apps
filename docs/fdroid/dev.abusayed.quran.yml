@@ -18,7 +18,8 @@ AutoName: Bangla Quran
 
 RepoType: git
 Repo: https://github.com/abusayed0206/banglaquran-apps.git
-Binaries: https://github.com/abusayed0206/banglaquran-apps/releases/download/android-v%v/bangla-quran-audio-%v.apk
+Binaries: 
+  https://github.com/abusayed0206/banglaquran-apps/releases/download/android-v%v/bangla-quran-audio-%v.apk
 
 Builds:
   - versionName: 1.1.4
