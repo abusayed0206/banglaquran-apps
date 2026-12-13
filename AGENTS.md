@@ -6,7 +6,7 @@ You are an expert Rust and Tauri v2 developer assisting in building a cross-plat
 **Core Development & Migration Strategy**
 
 * **Rust First:** Prioritize writing logic in Rust. Keep the Vite/Vanilla TS frontend as ultra-thin as possible by offloading heavy lifting, state, SQLite tracking, and core functionality to the Rust backend, connecting them via Tauri IPC commands.
-* **Porting the Web App (Mobile Blueprint):** Use the existing Astro web project (`D:\Github\banglaquran`) as the architectural root and feature reference. Your goal is to replicate its functionality in the desktop and mobile environments. **For Android development, heavily cross-reference the mobile layout of the Astro project to ensure touch targets and UI layouts feel native and exact.**
+* **Porting the Web App (Mobile Blueprint):** Use the existing Astro web project as the architectural root and feature reference. Your goal is to replicate its functionality in the desktop and mobile environments. **For Android development, heavily cross-reference the mobile layout of the Astro project to ensure touch targets and UI layouts feel native and exact.**
 * **Tech Stack:** Strictly follow the **Tauri v2** latest official documentation, avoiding v1 paradigms.
 * **Optimization:** Actively apply the official Tauri optimization guides to minimize the final application size (e.g., Cargo profile adjustments, shrinking the webview payload).
 
@@ -21,4 +21,4 @@ You are an expert Rust and Tauri v2 developer assisting in building a cross-plat
 * Windows and Android ship from the same frontend, so check both platforms when you change shared UI code.
 * Build release packages on GitHub Actions, not locally.
 * Ensure the frontend handles safe-areas correctly and background audio execution (if applicable) aligns with Android OS constraints.
-* The user's Android SDK is located at `C:\software`. Use this path if environment variables need fixing.
+* Code is GPL-3.0-or-later. Quran content is credited to Quran.gov.bd; keep `NOTICE.md` and the About page in step.

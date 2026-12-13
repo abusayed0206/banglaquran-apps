@@ -1,6 +1,9 @@
 name: Android
 on:
   pull_request:
+  push:
+    tags:
+      - 'android-v*'
   workflow_dispatch:
     inputs:
       validate_bundle:
@@ -28,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: ${{ fromJSON((inputs.validate_bundle || inputs.sign_bundle || contains(github.event.pull_request.labels.*.name, 'android-release-candidate')) && '["debug","bundle"]' || '["debug"]') }}
+        package: ${{ fromJSON(github.event_name == 'push' && '["apk"]' || (inputs.validate_bundle || inputs.sign_bundle || contains(github.event.pull_request.labels.*.name, 'android-release-candidate')) && '["debug","bundle"]' || '["debug"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -122,3 +125,44 @@ jobs:
           name: bangla-quran-android-bundle
           path: src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
+      - name: Build the signed release APK
+        if: matrix.package == 'apk'
+        shell: bash
+        env:
+          UPLOAD_KEY_BASE64: ${{ github.event_name == 'push' && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_UPLOAD_STORE_PASSWORD || '' }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ github.event_name == 'push' && secrets.ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+        run: |
+          : "${UPLOAD_KEY_BASE64:?Missing upload keystore}"
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          [[ "$GITHUB_REF_NAME" == "android-v$version" ]]
+          umask 077
+          export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/quran-upload.jks"
+          trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
+          printf '%s' "$UPLOAD_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
+          npm run tauri -- android build --apk --target aarch64 armv7 --ci
+          apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
+          mkdir release && cp "$apk" "release/bangla-quran-audio-$version.apk"
+      - uses: actions/upload-artifact@v7
+        if: matrix.package == 'apk'
+        with:
+          name: bangla-quran-android-apk
+          path: release/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish the APK
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: bangla-quran-android-apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ./*.apk -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes

@@ -77,6 +77,10 @@ extensions.configure<ApplicationExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // F-Droid rejects the dependency list that is encrypted for Google.
+    dependenciesInfo {
+        includeInApk = false
+    }
     buildFeatures {
         buildConfig = true
     }
