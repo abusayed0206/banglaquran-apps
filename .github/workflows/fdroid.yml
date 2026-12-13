@@ -44,7 +44,8 @@ jobs:
           /tmp/venv/bin/check-jsonschema --schemafile schemas/metadata.json "metadata/$APP_ID.yml"
       - id: builds
         shell: bash
-        run: echo "builds=$(sed -nE 's/^    versionCode: ([0-9]+)$/\1/p' "docs/fdroid/$APP_ID.yml" | jq -cs .)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "builds=$(sed -nE 's/^    versionCode: ([0-9]+)$/\1/p' "docs/fdroid/$APP_ID.yml" | jq -cs .)" >> "$GITHUB_OUTPUT"
 
   build:
     needs: lint
