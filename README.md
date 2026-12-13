@@ -14,7 +14,7 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 |---|---|
 | Web | [quran.sayed.app](https://quran.sayed.app) |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases?q=windows-v) |
-| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) (first APK comes with version 1.1.3) |
+| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) |
 | Google Play | Coming soon |
 | F-Droid | Coming soon |
 
@@ -69,7 +69,13 @@ GitHub Actions builds every release:
 - An `android-v*` tag publishes a signed APK.
 - Running the Android workflow with **Sign the bundle with the Play upload key** builds the Google Play bundle.
 
-For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.3 is 1001003). Add a changelog for each F-Droid code in `fastlane/` (10010031 and 10010032).
+For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
+
+### Reproducing the Android APK
+
+The [F-Droid recipe](docs/fdroid/dev.abusayed.quran.yml) targets both ARM architectures in one APK. Starting with 1.1.4, GitHub Actions runs the recipe in two separate F-Droid build containers. The release job compares both unsigned APKs, signs one, transfers the signature to the other with `apksigcopier`, verifies it with `apksigner` and compares both signed files byte for byte.
+
+To check a release independently, use the recipe from its Android tag in an F-Droid build environment. Set `commit` to the full Git SHA of that tag. Follow [F-Droid’s verification guide](https://f-droid.org/docs/Reproducible_Builds/) to compare the local rebuild with the APK from GitHub Releases. The public certificate below identifies the expected signer.
 
 Two separate keys sign the Android app, both stored as GitHub secrets:
 

@@ -1,41 +1,25 @@
 # New app: Bangla Quran Audio
 
-## Abstract for new app inclusion
+**Listen to the Bangla translation after each Arabic ayah, even with the screen off.** I built this app for Bangla speakers who want to follow the meaning of the Quran while listening. The Quran apps I checked in F-Droid offered several text translations, but none of their descriptions mentioned Bangla audio.
 
-### Please introduce the functions and usage of your app in summary, and also attach some screenshots.
+[Web app](https://quran.sayed.app) · [Windows app](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) · [Source](https://github.com/abusayed0206/banglaquran-apps) · [All screenshots](https://github.com/abusayed0206/banglaquran-apps/tree/android-v1.1.4/fastlane/metadata/android/en-US/images/phoneScreenshots)
 
-Choose a surah and follow the highlighted ayah while listening. Queue Arabic recitation, Bangla audio and English audio in any combination for each ayah. Repeat passages, download a surah for offline use and control playback from the lock screen through Android Media3.
+![Surah list, ayah text with translation, and audio playback](https://raw.githubusercontent.com/abusayed0206/banglaquran-apps/android-v1.1.4/docs/fdroid/screenshots.png)
 
-[Website](https://quran.sayed.app) · [Source and issues](https://github.com/abusayed0206/banglaquran-apps) · [All screenshots](https://github.com/abusayed0206/banglaquran-apps/tree/android-v1.1.3/fastlane/metadata/android/en-US/images/phoneScreenshots)
+### Reading and listening
 
-![Android screenshot 1](https://raw.githubusercontent.com/abusayed0206/banglaquran-apps/android-v1.1.3/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png)
-![Android screenshot 2](https://raw.githubusercontent.com/abusayed0206/banglaquran-apps/android-v1.1.3/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png)
-![Android screenshot 3](https://raw.githubusercontent.com/abusayed0206/banglaquran-apps/android-v1.1.3/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png)
+Choose any combination of Arabic, Bangla and English audio. Follow the highlighted ayah with Bangla pronunciation and translation, repeat a passage or download a surah for offline listening. The interface defaults to Bangla and can switch to English. Playback controls work on the lock screen.
 
-### Please elaborate why you wrote this app. Please highlight the unique functions it provides over other similar apps in F-Droid.
+### Project history
 
-I wrote it for Bangla speakers who want to understand the Quran while they listen, without having to read. On 13 December 2026 I checked the descriptions of the 12 Quran apps in F-Droid. One, Waqfah, offers Bangla as text, and none lists Bangla audio. That is the gap this app fills:
+I launched the [original website](https://github.com/abusayed0206/banglaquran) in October 2024 and the Windows app in September 2025. In July 2026 I rebuilt the website and rewrote the app in Rust and Tauri. Android joined the same codebase in November 2026. I maintain the app and its servers.
 
-- **Bangla audio after every ayah.** Each ayah can play in Arabic, then Bangla, then English, before the next one starts. You can follow the meaning with the screen off.
-- **Bangla pronunciation and translation under the Arabic**, in any combination with the English lines.
-- **Bangla first.** The interface, surah names and numerals are in Bangla by default, with English one tap away.
-- **The same app on the web, Windows and Android.** Web: [quran.sayed.app](https://quran.sayed.app). Windows: [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP).
+### Review notes
 
-The Quran content is credited to Quran.gov.bd, Islamic Foundation Bangladesh. The app retrieves ayah images and MP3 files from quranapibn.sayed.app, quranapien.sayed.app and quranapiar.sayed.app. No account, ads, tracking or Google services are required.
-
-**History and maintenance** — I have worked on this project since 2024:
-
-- October 2024: first [website](https://github.com/abusayed0206/banglaquran), public source, now archived
-- September 2025: first Windows app in the [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP)
-- July 2026: website rebuilt at [quran.sayed.app](https://quran.sayed.app) and this app written from scratch in Rust and Tauri
-- November 2026: Android app added to the same codebase
-
-This repository was private until 1.1.3, with its full history now public. I maintain the app and its servers myself.
-
-**Rights** — I hold permission to use the Quran content and the BCC Purno font; see [NOTICE.md](https://github.com/abusayed0206/banglaquran-apps/blob/android-v1.1.3/NOTICE.md). The font may be redistributed with the app. Neither is under a free licence, so the recipe declares NonFreeAssets. The media comes only from my own servers, so it also declares TetheredNet. I can share the permission with reviewers on request.
-**Related issues** — I searched fdroiddata and RFP for the app ID and name on 13 December 2026 and found no earlier request.
-
-**Signing and builds** — Please sign with the F-Droid key. Upstream publishes one signed APK for both ARM types, while this recipe builds one APK per ABI, so there is no matching file to compare for reproducible builds. Each entry builds one ABI (armeabi-v7a, arm64-v8a) with the Tauri CLI pinned in `package-lock.json`. I built both with `fdroid build` in the `buildserver-trixie` image, and lint, rewritemeta and the schema check pass on the release commit: [workflow run](https://github.com/abusayed0206/banglaquran-apps/actions/runs/49056419269). I ran the arm64-v8a APK in an Android 16 emulator: surahs, images, audio and auto-advance work.
+- **Builds.** Version 1.1.4 uses one [signed APK](https://github.com/abusayed0206/banglaquran-apps/releases/download/android-v1.1.4/bangla-quran-audio-1.1.4.apk) for arm64-v8a and armeabi-v7a. The release workflow builds twice with the F-Droid recipe, compares the unsigned APKs, then copies the signature to the second build and verifies that the signed files match.
+- **Content.** [Quran.gov.bd](https://quran.gov.bd), Islamic Foundation Bangladesh, provides the Quran content. I have permission to use the content and redistribute the BCC Purno font with the app. Both are covered by `NonFreeAssets`. See [NOTICE.md](https://github.com/abusayed0206/banglaquran-apps/blob/android-v1.1.4/NOTICE.md). I can share the permissions with reviewers on request.
+- **Network.** The app needs `INTERNET` to fetch ayah images and audio from quranapibn.sayed.app, quranapien.sayed.app and quranapiar.sayed.app. These servers are fixed, so the recipe declares `TetheredNet`. No account, ads, tracking or Google services are required.
+- **Related requests.** I found no earlier request for this app in fdroiddata or RFP on 13 December 2026.
 
 ## Checklist
 
@@ -71,7 +55,8 @@ This repository was private until 1.1.3, with its full history now public. I mai
 * [x] An AuthorName must be added. It doesn't need to be the real name.
 * [ ] External repos are added as git submodules instead of srclibs. You can update git submodules without opening an MR in this repo and the submodule is covered by our scanner.
 * [ ] Enable [Reproducible Builds](https://f-droid.org/docs/Reproducible_Builds). We'll use your signature for improved security/reliability, also allowing users to switch between different channels. Do note that if you don't enable reproducible build then the apk will be signed with our key so you can't enable it later. If you can't enable this, please add the reasons here.
-* [x] Setup abi split if the APK is large and the splitted ones can be much smaller.
+* [ ] Setup abi split if the APK is large and the splitted ones can be much smaller.
+  * A single universal APK lets F-Droid verify the same signed file that GitHub users install.
 * [x] Only the latest versions should be kept in the metadata before it's merged. If you update the metadata, please replace the old versions with the new ones.
 * [x] Don't add any disabled versions in the metadata.
 * [ ] The `commit` field should be the full hash. Please don't use tag or branch in commit.

@@ -149,6 +149,8 @@ jobs:
   reproduce:
     if: github.event_name == 'push' || inputs.signed_apk
     uses: ./.github/workflows/fdroid.yml
+    with:
+      reproduce: true
 
   sign:
     needs: reproduce
