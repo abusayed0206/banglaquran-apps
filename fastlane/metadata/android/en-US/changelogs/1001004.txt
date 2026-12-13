@@ -1,0 +1,1 @@
+You can now verify the published APK by rebuilding it from source. One APK supports both 32-bit and 64-bit ARM phones.

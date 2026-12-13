@@ -18,11 +18,12 @@ AutoName: Bangla Quran
 
 RepoType: git
 Repo: https://github.com/abusayed0206/banglaquran-apps.git
+Binaries: https://github.com/abusayed0206/banglaquran-apps/releases/download/android-v%v/bangla-quran-audio-%v.apk
 
 Builds:
-  - versionName: 1.1.3
-    versionCode: 10010031
-    commit: 3581856535c0377030be659500c1ab27dc40895d
+  - versionName: 1.1.4
+    versionCode: 1001004
+    commit: android-v1.1.4
     sudo:
       - apt-get update
       - apt-get install -y build-essential pkg-config libssl-dev nodejs npm rustup
@@ -30,10 +31,8 @@ Builds:
     output: 
       src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
     prebuild:
-      - rustup toolchain install 1.99.1 --profile minimal --target armv7-linux-androideabi
+      - rustup toolchain install 1.99.1 --profile minimal --target aarch64-linux-android,armv7-linux-androideabi
       - rustup default 1.99.1
-      - node -e 'const p="src-tauri/tauri.android.conf.json", c=require("./"+p); c.bundle.android.versionCode=$$VERCODE$$;
-        require("fs").writeFileSync(p,JSON.stringify(c))'
     build:
       - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
       - export NDK_HOME=$$NDK$$
@@ -42,40 +41,14 @@ Builds:
       - printf '#!/bin/sh\nexec gradlew-fdroid "$@"\n' > src-tauri/gen/android/gradlew
       - chmod +x src-tauri/gen/android/gradlew
       - npm ci --no-audit --no-fund
-      - npm run tauri -- android build --apk --target armv7 --ci -- --locked
+      - npm run tauri -- android build --apk --target aarch64 armv7 --ci -- --locked
     ndk: 29.0.14206865
 
-  - versionName: 1.1.3
-    versionCode: 10010032
-    commit: 3581856535c0377030be659500c1ab27dc40895d
-    sudo:
-      - apt-get update
-      - apt-get install -y build-essential pkg-config libssl-dev nodejs npm rustup
-        openjdk-21-jdk-headless
-    output: 
-      src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
-    prebuild:
-      - rustup toolchain install 1.99.1 --profile minimal --target aarch64-linux-android
-      - rustup default 1.99.1
-      - node -e 'const p="src-tauri/tauri.android.conf.json", c=require("./"+p); c.bundle.android.versionCode=$$VERCODE$$;
-        require("fs").writeFileSync(p,JSON.stringify(c))'
-    build:
-      - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-      - export NDK_HOME=$$NDK$$
-      - npm install --prefix "$HOME/node" --no-audit --no-fund node@26.13.1
-      - export PATH="$HOME/node/node_modules/.bin:$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH"
-      - printf '#!/bin/sh\nexec gradlew-fdroid "$@"\n' > src-tauri/gen/android/gradlew
-      - chmod +x src-tauri/gen/android/gradlew
-      - npm ci --no-audit --no-fund
-      - npm run tauri -- android build --apk --target aarch64 --ci -- --locked
-    ndk: 29.0.14206865
+AllowedAPKSigningKeys: 33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[0-9]+\.[0-9]+\.[0-9]+$
-VercodeOperation:
-  - 10 * %c + 1
-  - 10 * %c + 2
 UpdateCheckData: 
   src-tauri/tauri.android.conf.json|"versionCode":\s*(\d+)|src-tauri/tauri.conf.json|"version":\s*"([^"]+)"
-CurrentVersion: 1.1.3
-CurrentVersionCode: 10010032
+CurrentVersion: 1.1.4
+CurrentVersionCode: 1001004
