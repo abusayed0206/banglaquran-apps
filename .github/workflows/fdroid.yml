@@ -40,6 +40,7 @@ jobs:
           fdroid lint "$APP_ID"
           fdroid rewritemeta "$APP_ID"
           diff -u "$GITHUB_WORKSPACE/docs/fdroid/$APP_ID.yml" "metadata/$APP_ID.yml"
+          apt-get -qq update && apt-get -qqy install python3-venv > /dev/null
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip -q install check-jsonschema
           /tmp/venv/bin/check-jsonschema --schemafile schemas/metadata.json "metadata/$APP_ID.yml"
       - id: builds
