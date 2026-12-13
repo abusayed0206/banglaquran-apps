@@ -3,7 +3,7 @@
   "productName": "Bangla Quran",
   "bundle": {
     "android": {
-      "versionCode": 1001003,
+      "versionCode": 1001004,
       "debugApplicationIdSuffix": ".debug"
     }
   }

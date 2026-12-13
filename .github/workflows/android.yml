@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'push' && !inputs.signed_apk
     name: Android ${{ matrix.package }}
     runs-on: ubuntu-latest
     env:
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: ${{ fromJSON((github.event_name == 'push' || inputs.signed_apk) && '["apk"]' || (inputs.validate_bundle || inputs.sign_bundle || contains(github.event.pull_request.labels.*.name, 'android-release-candidate')) && '["debug","bundle"]' || '["debug"]') }}
+        package: ${{ fromJSON((inputs.validate_bundle || inputs.sign_bundle || contains(github.event.pull_request.labels.*.name, 'android-release-candidate')) && '["debug","bundle"]' || '["debug"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -144,36 +145,76 @@ jobs:
           name: bangla-quran-android-bundle
           path: src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
-      - name: Build the signed release APK
-        if: matrix.package == 'apk'
+
+  reproduce:
+    if: github.event_name == 'push' || inputs.signed_apk
+    uses: ./.github/workflows/fdroid.yml
+    with:
+      reproduce: true
+
+  sign:
+    needs: reproduce
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: fdroid-*
+          path: builds
+      - name: Check both independent builds
         shell: bash
-        env:
-          RELEASE_KEY_BASE64: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_KEYSTORE_BASE64 || '' }}
-          ANDROID_UPLOAD_STORE_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_PASSWORD || '' }}
-          ANDROID_UPLOAD_KEY_ALIAS: release
-          ANDROID_UPLOAD_KEY_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_PASSWORD || '' }}
         run: |
-          : "${RELEASE_KEY_BASE64:?Missing APK signing keystore}"
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          set -euo pipefail
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          code=$(jq -r .bundle.android.versionCode src-tauri/tauri.android.conf.json)
           [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF_NAME" == "android-v$version" ]]
-          umask 077
-          export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/quran-release.jks"
-          trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
-          printf '%s' "$RELEASE_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
-          npm run tauri -- android build --apk --target aarch64 armv7 --ci
-          apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
-          tools="$ANDROID_HOME/build-tools/37.0.0"
-          # Users can only update to an APK signed with this certificate.
-          certs=$("$tools/apksigner" verify --print-certs "$apk")
-          echo "$certs"
-          grep -q "certificate SHA-256 digest: 33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d" <<< "$certs"
-          code=$(node -p "require('./src-tauri/tauri.android.conf.json').bundle.android.versionCode")
-          badging=$("$tools/aapt2" dump badging "$apk")
+          IFS=. read -r major minor patch <<< "$version"
+          (( code == major * 1000000 + minor * 1000 + patch ))
+          for replica in first second; do
+            mapfile -t files < <(find "builds/fdroid-$replica-$code" -name '*.apk')
+            [[ ${#files[@]} == 1 ]]
+            cp "${files[0]}" "$replica.apk"
+          done
+          sha256sum first.apk second.apk
+          cmp first.apk second.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -x "$tools"
+          "$(dirname "$tools")/zipalign" -c -P 16 4 first.apk
+          echo "TOOLS=$(dirname "$tools")" >> "$GITHUB_ENV"
+          echo "APK=release/bangla-quran-audio-$version.apk" >> "$GITHUB_ENV"
+          badging=$("$(dirname "$tools")/aapt2" dump badging first.apk)
           grep -q "^package: name='dev.abusayed.quran' versionCode='$code' versionName='$version'" <<< "$badging"
-          grep -qx "native-code: 'arm64-v8a' 'armeabi-v7a'" <<< "$badging"
-          mkdir release && cp "$apk" "release/bangla-quran-audio-$version.apk"
+      - name: Sign the verified APK with the public release key
+        env:
+          RELEASE_KEY_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir release
+          key="$RUNNER_TEMP/quran-release.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$RELEASE_KEY_BASE64" | base64 --decode > "$key"
+          # minSdk 24 supports v2. Avoid JAR metadata and preserve existing 16 KB alignment.
+          "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias release \
+            --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD \
+            --v1-signing-enabled false --alignment-preserved true \
+            --v4-signing-enabled false --out "$APK" first.apk
+      - name: Reproduce the signed APK from the second build
+        shell: bash
+        run: |
+          set -euo pipefail
+          certs=$("$TOOLS/apksigner" verify --print-certs "$APK")
+          grep -q "certificate SHA-256 digest: 33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d" <<< "$certs"
+          pip install apksigcopier==1.1.1
+          apksigcopier copy "$APK" second.apk reproduced.apk
+          "$TOOLS/apksigner" verify reproduced.apk
+          cmp "$APK" reproduced.apk
+          sha256sum "$APK" reproduced.apk
       - uses: actions/upload-artifact@v7
-        if: matrix.package == 'apk'
         with:
           name: bangla-quran-android-apk
           path: release/*.apk
@@ -182,7 +223,7 @@ jobs:
   release:
     name: Publish the APK
     if: github.event_name == 'push'
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     permissions:
       contents: write

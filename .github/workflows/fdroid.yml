@@ -4,6 +4,11 @@ name: F-Droid
 # from this commit instead of the public repository.
 
 on:
+  workflow_call:
+    inputs:
+      reproduce:
+        type: boolean
+        default: false
   workflow_dispatch:
   pull_request:
     paths:
@@ -19,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: fdroid-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -66,6 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        replica: ${{ fromJSON(inputs.reproduce && '["first","second"]' || '["first"]') }}
         versionCode: ${{ fromJSON(needs.lint.outputs.builds) }}
     env:
       ANDROID_HOME: /opt/android-sdk
@@ -96,7 +102,8 @@ jobs:
           git config --system url."file:///srv/app.git".insteadOf https://github.com/abusayed0206/banglaquran-apps.git
 
           mkdir -p "$home"/{metadata,build,tmp,unsigned,logs,srclibs}
-          sed -E "s/^(    commit: ).*/\1$commit/" "docs/fdroid/$APP_ID.yml" > "$home/metadata/$APP_ID.yml"
+          # The signed reference is published only after both unsigned builds agree.
+          sed -E "/^Binaries:/,+1d; /^AllowedAPKSigningKeys:/d; s/^(    commit: ).*/\1$commit/" "docs/fdroid/$APP_ID.yml" > "$home/metadata/$APP_ID.yml"
           chown -R vagrant "$home" /srv/app.git
           cd "$home"
           sudo --preserve-env --user vagrant env HOME="$home" \
@@ -115,13 +122,12 @@ jobs:
             ls -l "$apk"; badging=$("$aapt" dump badging "$apk")
             grep -E "^package|native-code|^uses-permission|targetSdk" <<< "$badging"
             grep -q "name='$APP_ID' versionCode='${{ matrix.versionCode }}'" <<< "$badging"
-            case "${{ matrix.versionCode }}" in *1) abi=armeabi-v7a ;; *2) abi=arm64-v8a ;; esac
-            grep -qx "native-code: '$abi'" <<< "$badging"
+            grep -qx "native-code: 'arm64-v8a' 'armeabi-v7a'" <<< "$badging"
           done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: fdroid-${{ matrix.versionCode }}
+          name: fdroid-${{ matrix.replica }}-${{ matrix.versionCode }}
           path: |
             out/*.apk
             /home/vagrant/logs/
