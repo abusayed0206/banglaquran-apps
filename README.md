@@ -18,7 +18,7 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 | Google Play | Coming soon |
 | F-Droid | Coming soon |
 
-Android 7.0 or later. The APK, Google Play and F-Droid versions are signed with different keys, so uninstall one before you install another.
+Requires Android 7.0 or later. The F-Droid submission uses the same signed APK as GitHub Releases. Once accepted, users can update between those channels without reinstalling. Google Play manages its own app signing, so compatibility with Play installs depends on the certificate Google uses.
 
 ## What makes it different
 
@@ -77,7 +77,7 @@ The [F-Droid recipe](docs/fdroid/dev.abusayed.quran.yml) targets both ARM archit
 
 To check a release independently, use the recipe from its Android tag in an F-Droid build environment. Set `commit` to the full Git SHA of that tag. Follow [F-Droid’s verification guide](https://f-droid.org/docs/Reproducible_Builds/) to compare the local rebuild with the APK from GitHub Releases. The public certificate below identifies the expected signer.
 
-Two separate keys sign the Android app, both stored as GitHub secrets:
+GitHub Actions uses separate credentials for public APKs and Play uploads.
 
 - **Public APK:** `ANDROID_RELEASE_KEYSTORE_BASE64` and `ANDROID_RELEASE_PASSWORD`. The certificate SHA-256 is `33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d`.
 - **Google Play bundle:** `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` and `ANDROID_UPLOAD_KEY_PASSWORD`.
