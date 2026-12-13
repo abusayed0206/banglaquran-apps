@@ -1,4 +1,0 @@
-• The playing ayah stays visible in landscape and after you rotate the phone
-• Images keep up with fast scrolling, and the play button responds sooner
-• New installs play Arabic and Bangla audio by default
-• The app is now open source under GPL-3.0

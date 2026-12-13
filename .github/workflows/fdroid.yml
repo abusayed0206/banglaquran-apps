@@ -8,6 +8,11 @@ on:
   pull_request:
     paths:
       - docs/fdroid/*.yml
+      - package-lock.json
+      - src-tauri/Cargo.lock
+      - src-tauri/*.json
+      - src-tauri/gen/android/**
+      - src-tauri/plugins/**
       - .github/workflows/fdroid.yml
 
 permissions:
@@ -46,7 +51,10 @@ jobs:
       - id: builds
         shell: bash
         run: |
-          echo "builds=$(sed -nE 's/^    versionCode: ([0-9]+)$/\1/p' "docs/fdroid/$APP_ID.yml" | jq -cs .)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          codes=$(sed -nE 's/^    versionCode: ([0-9]+)$/\1/p' "docs/fdroid/$APP_ID.yml" | paste -sd, -)
+          test -n "$codes"
+          echo "builds=[$codes]" >> "$GITHUB_OUTPUT"
 
   build:
     needs: lint
@@ -106,6 +114,8 @@ jobs:
           for apk in out/*.apk; do
             ls -l "$apk"; "$aapt" dump badging "$apk" | grep -E "^package|native-code|^uses-permission|targetSdk"
             "$aapt" dump badging "$apk" | grep -q "name='$APP_ID' versionCode='${{ matrix.versionCode }}'"
+            case "${{ matrix.versionCode }}" in *1) abi=armeabi-v7a ;; *2) abi=arm64-v8a ;; esac
+            "$aapt" dump badging "$apk" | grep -qx "native-code: '$abi'"
           done
       - uses: actions/upload-artifact@v7
         if: always()

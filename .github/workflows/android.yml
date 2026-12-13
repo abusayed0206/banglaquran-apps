@@ -61,8 +61,16 @@ jobs:
           node -e '
             const v = require("./src-tauri/tauri.conf.json").version, [a, b, c] = v.split(".").map(Number);
             const code = require("./src-tauri/tauri.android.conf.json").bundle.android.versionCode;
-            if (code !== a * 1000000 + b * 1000 + c || require("./package.json").version !== v)
-              throw Error(`Version ${v} does not match Android code ${code} or package.json`);'
+            const read = (file) => require("fs").readFileSync(file, "utf8").replace(/\r/g, "");
+            const others = {
+              "package.json": require("./package.json").version,
+              "package-lock.json": require("./package-lock.json").version,
+              "Cargo.toml": read("src-tauri/Cargo.toml").match(/^version = "(.+)"/m)[1],
+              "Cargo.lock": read("src-tauri/Cargo.lock").match(/name = "BanglaQuranAudio"\nversion = "(.+)"/)[1],
+            };
+            if (code !== a * 1000000 + b * 1000 + c) throw Error(`versionCode ${code} does not match ${v}`);
+            for (const [file, found] of Object.entries(others))
+              if (found !== v) throw Error(`${file} has ${found}, expected ${v}`);'
       - run: npm ci
       - if: matrix.package == 'debug'
         run: npm run tauri -- android build --debug --apk --target aarch64 --ci
@@ -150,7 +158,14 @@ jobs:
           printf '%s' "$UPLOAD_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
           npm run tauri -- android build --apk --target aarch64 armv7 --ci
           apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          # Users can only update to an APK signed with this certificate.
+          "$tools/apksigner" verify --print-certs "$apk" | tee /dev/stderr |
+            grep -q "certificate SHA-256 digest: a9cd0bb966854a277a469e20d47cac218181b18aa49139f7fa26ebfdcb25951a"
+          code=$(node -p "require('./src-tauri/tauri.android.conf.json').bundle.android.versionCode")
+          badging=$("$tools/aapt2" dump badging "$apk")
+          grep -q "^package: name='dev.abusayed.quran' versionCode='$code' versionName='$version'" <<< "$badging"
+          grep -qx "native-code: 'arm64-v8a' 'armeabi-v7a'" <<< "$badging"
           mkdir release && cp "$apk" "release/bangla-quran-audio-$version.apk"
       - uses: actions/upload-artifact@v7
         if: matrix.package == 'apk'
