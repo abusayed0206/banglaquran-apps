@@ -112,10 +112,11 @@ jobs:
           set -euo pipefail
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
           for apk in out/*.apk; do
-            ls -l "$apk"; "$aapt" dump badging "$apk" | grep -E "^package|native-code|^uses-permission|targetSdk"
-            "$aapt" dump badging "$apk" | grep -q "name='$APP_ID' versionCode='${{ matrix.versionCode }}'"
+            ls -l "$apk"; badging=$("$aapt" dump badging "$apk")
+            grep -E "^package|native-code|^uses-permission|targetSdk" <<< "$badging"
+            grep -q "name='$APP_ID' versionCode='${{ matrix.versionCode }}'" <<< "$badging"
             case "${{ matrix.versionCode }}" in *1) abi=armeabi-v7a ;; *2) abi=arm64-v8a ;; esac
-            "$aapt" dump badging "$apk" | grep -qx "native-code: '$abi'"
+            grep -qx "native-code: '$abi'" <<< "$badging"
           done
       - uses: actions/upload-artifact@v7
         if: always()
