@@ -179,7 +179,9 @@ jobs:
           done
           sha256sum first.apk second.apk
           cmp first.apk second.apk
-          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          tools="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -x "$tools"
+          "$(dirname "$tools")/zipalign" -c -P 16 4 first.apk
           echo "TOOLS=$(dirname "$tools")" >> "$GITHUB_ENV"
           echo "APK=release/bangla-quran-audio-$version.apk" >> "$GITHUB_ENV"
           badging=$("$(dirname "$tools")/aapt2" dump badging first.apk)
@@ -196,8 +198,10 @@ jobs:
           key="$RUNNER_TEMP/quran-release.jks"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$RELEASE_KEY_BASE64" | base64 --decode > "$key"
+          # minSdk 24 supports v2. Avoid JAR metadata and preserve existing 16 KB alignment.
           "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias release \
             --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD \
+            --v1-signing-enabled false --alignment-preserved true \
             --v4-signing-enabled false --out "$APK" first.apk
       - name: Reproduce the signed APK from the second build
         shell: bash
