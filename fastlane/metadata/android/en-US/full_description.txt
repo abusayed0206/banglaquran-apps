@@ -1,0 +1,35 @@
+Bangla Quran Audio lets you listen to and read all 114 surahs of the Holy Quran, ayah by ayah, with Bangla and English translation.
+
+Listen your way
+• Recitation in Arabic, with Bangla and English audio
+• Pick one or more audio languages, played one after another for each ayah
+• Repeat each ayah 1, 2, 3 or 5 times, or without end
+• Move on to the next ayah and the next surah automatically
+• Playback keeps going in the background, with controls in the notification and on the lock screen
+
+Read along
+• Arabic text of every ayah
+• Bangla pronunciation and Bangla translation
+• English pronunciation and English translation
+• Show any combination of these, one under another
+• The ayah being recited is highlighted
+
+Listen offline
+• Download any surah once and listen without an internet connection
+• Remove a download whenever you need the space back
+
+Easy to use
+• Find a surah by name or number
+• Filter by Makki and Madani surahs
+• App menus in Bangla or English
+• Dark and light themes
+• Show or hide the Bismillah
+
+Source
+The Quran text, pronunciation, translation and audio are credited to Quran.gov.bd, Islamic Foundation Bangladesh.
+
+Privacy
+No ads, no account and no sign-in. The app does not collect or share any personal data. It downloads Quran audio and images from quranapiar.sayed.app, quranapibn.sayed.app and quranapien.sayed.app. Privacy policy: https://abusayed.dev/quran/privacy-policy
+
+Open source
+The app is free software under the GNU GPL 3.0 or later.

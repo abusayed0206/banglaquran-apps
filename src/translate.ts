@@ -71,7 +71,7 @@ export function applyTranslations(lang: AppLanguage) {
   el('about-app-name', t.appTitle);
   el('dev-bio', t.devBio);
   el('about-credit', t.contentCredit);
-  const devLinks = [t.website, t.contact, t.privacyPolicy];
+  const devLinks = [t.website, t.contact, t.privacyPolicy, t.sourceCode];
   document.querySelectorAll('.dev-link-label').forEach((label, index) => {
     label.textContent = devLinks[index];
   });

@@ -1,6 +1,7 @@
 [package]
 name = "tauri-plugin-quran-playback"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 description = "Android Media3 playback service bridge for Quran audio."
 authors = ["abusayed0206"]
 edition = "2021"
