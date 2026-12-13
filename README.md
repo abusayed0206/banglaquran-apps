@@ -14,7 +14,7 @@ Listen to and read all 114 surahs of the Quran, ayah by ayah, in Arabic, Bangla 
 |---|---|
 | Web | [quran.sayed.app](https://quran.sayed.app) |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases?q=windows-v) |
-| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v), from version 1.1.3 |
+| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) (first APK comes with version 1.1.3) |
 | Google Play | Coming soon |
 | F-Droid | Coming soon |
 
