@@ -14,15 +14,20 @@ Choose a surah and follow the highlighted ayah while listening. Queue Arabic rec
 
 ### Please elaborate why you wrote this app. Please highlight the unique functions it provides over other similar apps in F-Droid.
 
-The goal is to help Bangla speakers learn pronunciation and meaning together. The distinguishing workflow combines stacked Bangla pronunciation and translation with optional Arabic and English lines. A learner can hear successive languages before the player advances to the next ayah, even with the screen locked.
+I wrote it for Bangla speakers who want to understand the Quran while they listen, without having to read. I know F-Droid already has several Quran apps, so this is what is different:
+
+- **Bangla audio next to the recitation.** Each ayah can play in Arabic, then Bangla, then English, before the next ayah starts. You can follow the meaning with the screen locked.
+- **Bangla pronunciation and translation under the Arabic**, in any combination with the English lines.
+- **Bangla first.** The interface, surah names and numerals are in Bangla by default, with English one tap away.
+- **The same app on Windows**, from the same source code.
 
 The Quran content is credited to Quran.gov.bd, Islamic Foundation Bangladesh. The app retrieves ayah images and MP3 files from quranapibn.sayed.app, quranapien.sayed.app and quranapiar.sayed.app. No account, ads, tracking or Google services are required.
 
-**Public maintenance or exception** — [Insert dated public history or evidence of existing app users.]
+**Maintenance** — The project started in October 2024 as a [website](https://quran.sayed.app) ([source](https://github.com/abusayed0206/banglaquran)) and has been a Windows app since September 2025 in the [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP). This repository started in July 2026 and was private until 1.1.3. [Add Google Play install numbers if you have them.]
 **Rights** — I hold permission to use the Quran content and the BCC Purno font; see [NOTICE.md](https://github.com/abusayed0206/banglaquran-apps/blob/android-v1.1.3/NOTICE.md). Neither is under a free licence, so the recipe declares NonFreeAssets. The media comes only from my own servers, so it also declares TetheredNet. [Attach or link the permission, including that others may redistribute the font inside the APK.]
-**Related issues** — [Insert search results and any relevant links.]
+**Related issues** — I searched fdroiddata and RFP for the app ID and name on 13 December 2026 and found no earlier request.
 
-**Signing and builds** — Please sign with the F-Droid key. Upstream publishes one signed APK for both ARM types, while this recipe builds one APK per ABI, so there is no matching file to compare for reproducible builds. Each entry builds one ABI (armeabi-v7a, arm64-v8a) with the Tauri CLI pinned in `package-lock.json`. I built both with fdroidserver in the `buildserver-trixie` image: [link the passing F-Droid workflow run].
+**Signing and builds** — Please sign with the F-Droid key. Upstream publishes one signed APK for both ARM types, while this recipe builds one APK per ABI, so there is no matching file to compare for reproducible builds. Each entry builds one ABI (armeabi-v7a, arm64-v8a) with the Tauri CLI pinned in `package-lock.json`. I built both with `fdroid build` in the `buildserver-trixie` image, and lint, rewritemeta and the schema check pass: [link the passing F-Droid workflow run on the release commit].
 
 ## Checklist
 
