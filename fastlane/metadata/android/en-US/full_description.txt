@@ -29,7 +29,7 @@ Source
 The Quran text, pronunciation, translation and audio are credited to Quran.gov.bd, Islamic Foundation Bangladesh.
 
 Privacy
-No ads, no account and no sign-in. The app does not collect or share any personal data. Privacy policy: https://abusayed.dev/quran/privacy-policy
+No ads, no account and no sign-in. The app does not collect or share any personal data. It downloads Quran audio and images from quranapiar.sayed.app, quranapibn.sayed.app and quranapien.sayed.app. Privacy policy: https://abusayed.dev/quran/privacy-policy
 
 Open source
 The app is free software under the GNU GPL 3.0 or later.

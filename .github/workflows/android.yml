@@ -56,6 +56,13 @@ jobs:
         run: |
           sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
           echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Check that the version numbers agree
+        run: |
+          node -e '
+            const v = require("./src-tauri/tauri.conf.json").version, [a, b, c] = v.split(".").map(Number);
+            const code = require("./src-tauri/tauri.android.conf.json").bundle.android.versionCode;
+            if (code !== a * 1000000 + b * 1000 + c || require("./package.json").version !== v)
+              throw Error(`Version ${v} does not match Android code ${code} or package.json`);'
       - run: npm ci
       - if: matrix.package == 'debug'
         run: npm run tauri -- android build --debug --apk --target aarch64 --ci

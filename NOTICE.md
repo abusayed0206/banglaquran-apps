@@ -16,5 +16,8 @@ To reuse it in another project, ask the owners.
 
 ## Icons
 
-Interface icons come from [Lucide](https://lucide.dev), ISC License, Copyright (c) Lucide Contributors,
-with parts from Feather, MIT License, Copyright (c) 2013-present Cole Bemis.
+Interface icons come from:
+
+- [Feather](https://feathericons.com), MIT License, Copyright (c) 2013-2023 Cole Bemis
+- [Lucide](https://lucide.dev), ISC License, Copyright (c) Lucide Contributors
+- [Material Icons](https://fonts.google.com/icons) (play, pause and skip), Apache License 2.0, Google
