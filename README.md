@@ -22,7 +22,7 @@ Android 7.0 or later. The APK, Google Play and F-Droid versions are signed with 
 
 ## What makes it different
 
-Most Quran apps play the recitation and leave the translation as text to read. This one is made for Bangla speakers who want to **listen and understand**:
+This app is made for Bangla speakers who want to **listen and understand**, not only read a translation:
 
 - **Bangla audio after every ayah.** Choose Arabic, Bangla and English in any combination, and each ayah plays in those languages before the next one starts.
 - **Works with the screen off.** Follow the meaning while you walk, cook or travel.

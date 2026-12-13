@@ -14,7 +14,7 @@ Choose a surah and follow the highlighted ayah while listening. Queue Arabic rec
 
 ### Please elaborate why you wrote this app. Please highlight the unique functions it provides over other similar apps in F-Droid.
 
-I wrote it for Bangla speakers who want to understand the Quran while they listen, without having to read. F-Droid already has good Quran apps, but in most of them the recitation is audio and the translation is text. Here the meaning is spoken too:
+I wrote it for Bangla speakers who want to understand the Quran while they listen, without having to read. On 13 December 2026 I checked the descriptions of the 12 Quran apps in F-Droid. One, Waqfah, offers Bangla as text, and none lists Bangla audio. That is the gap this app fills:
 
 - **Bangla audio after every ayah.** Each ayah can play in Arabic, then Bangla, then English, before the next one starts. You can follow the meaning with the screen off.
 - **Bangla pronunciation and translation under the Arabic**, in any combination with the English lines.
