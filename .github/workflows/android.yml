@@ -148,25 +148,25 @@ jobs:
         if: matrix.package == 'apk'
         shell: bash
         env:
-          UPLOAD_KEY_BASE64: ${{ matrix.package == 'apk' && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
-          ANDROID_UPLOAD_STORE_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_UPLOAD_STORE_PASSWORD || '' }}
-          ANDROID_UPLOAD_KEY_ALIAS: ${{ matrix.package == 'apk' && secrets.ANDROID_UPLOAD_KEY_ALIAS || '' }}
-          ANDROID_UPLOAD_KEY_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+          RELEASE_KEY_BASE64: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_KEYSTORE_BASE64 || '' }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_PASSWORD || '' }}
+          ANDROID_UPLOAD_KEY_ALIAS: release
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ matrix.package == 'apk' && secrets.ANDROID_RELEASE_PASSWORD || '' }}
         run: |
-          : "${UPLOAD_KEY_BASE64:?Missing upload keystore}"
+          : "${RELEASE_KEY_BASE64:?Missing APK signing keystore}"
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF_NAME" == "android-v$version" ]]
           umask 077
-          export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/quran-upload.jks"
+          export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/quran-release.jks"
           trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE"' EXIT
-          printf '%s' "$UPLOAD_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
+          printf '%s' "$RELEASE_KEY_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE"
           npm run tauri -- android build --apk --target aarch64 armv7 --ci
           apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
           tools="$ANDROID_HOME/build-tools/37.0.0"
           # Users can only update to an APK signed with this certificate.
           certs=$("$tools/apksigner" verify --print-certs "$apk")
           echo "$certs"
-          grep -q "certificate SHA-256 digest: a9cd0bb966854a277a469e20d47cac218181b18aa49139f7fa26ebfdcb25951a" <<< "$certs"
+          grep -q "certificate SHA-256 digest: 33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d" <<< "$certs"
           code=$(node -p "require('./src-tauri/tauri.android.conf.json').bundle.android.versionCode")
           badging=$("$tools/aapt2" dump badging "$apk")
           grep -q "^package: name='dev.abusayed.quran' versionCode='$code' versionName='$version'" <<< "$badging"

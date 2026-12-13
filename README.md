@@ -1,6 +1,6 @@
 # Bangla Quran Audio
 
-Listen to and read all 114 surahs of the Quran, ayah by ayah, in Arabic, Bangla and English. Free, with no ads, no account and no tracking.
+Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic, the app can play it in Bangla, then in English, for all 114 surahs. Free, with no ads, no account and no tracking.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Surah list">
@@ -18,16 +18,32 @@ Listen to and read all 114 surahs of the Quran, ayah by ayah, in Arabic, Bangla 
 | Google Play | Coming soon |
 | F-Droid | Coming soon |
 
-Android 7.0 or later. The APK, Google Play and F-Droid versions can be signed with different keys, so uninstall one before you install another.
+Android 7.0 or later. The APK, Google Play and F-Droid versions are signed with different keys, so uninstall one before you install another.
+
+## What makes it different
+
+Most Quran apps play the recitation and leave the translation as text to read. This one is made for Bangla speakers who want to **listen and understand**:
+
+- **Bangla audio after every ayah.** Choose Arabic, Bangla and English in any combination, and each ayah plays in those languages before the next one starts.
+- **Works with the screen off.** Follow the meaning while you walk, cook or travel.
+- **Bangla pronunciation and translation** under the Arabic, for people who do not read Arabic.
+- **Bangla first.** The menus, surah names and numbers are in Bangla, with English one tap away.
+- **One app for the web, Windows and Android**, with the same content.
 
 ## Features
 
-- Arabic recitation with Bangla and English audio, played one after another for each ayah
 - Arabic text with Bangla and English pronunciation and translation
 - Download a surah and listen offline
 - Background playback with notification and lock screen controls on Android
 - Repeat an ayah, and move on to the next ayah and surah automatically
 - Bangla and English menus, dark and light themes
+
+## History
+
+- **October 2024:** started as a [website](https://github.com/abusayed0206/banglaquran), so people could hear the Quran in Bangla without searching for videos. That first version is archived and still public.
+- **September 2025:** the first Windows app came to the [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP).
+- **July 2026:** the website was rebuilt at [quran.sayed.app](https://quran.sayed.app), and this app was written from scratch in Rust and Tauri, with Arabic, Bangla and English.
+- **November 2026:** the Android app was added, with background playback and offline downloads.
 
 ## Build
 
@@ -55,7 +71,10 @@ GitHub Actions builds every release:
 
 For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.3 is 1001003). Add a changelog for each F-Droid code in `fastlane/` (10010031 and 10010032).
 
-Signing needs the secrets `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` and `ANDROID_UPLOAD_KEY_PASSWORD`.
+Two separate keys sign the Android app, both stored as GitHub secrets:
+
+- **Public APK:** `ANDROID_RELEASE_KEYSTORE_BASE64` and `ANDROID_RELEASE_PASSWORD`. The certificate SHA-256 is `33305fcc6d92dda10308a0ce235a81386639de886a3b99cb30dbcabd4344045d`.
+- **Google Play bundle:** `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` and `ANDROID_UPLOAD_KEY_PASSWORD`.
 
 ### How it is built
 

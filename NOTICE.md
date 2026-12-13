@@ -12,7 +12,7 @@ To reuse it in another project, ask the owners.
 
 ## Font
 
-`public/fonts/bcc-purno-black.woff2` is BCC Purno Black by the Bangladesh Computer Council. The author uses it with permission.
+`public/fonts/bcc-purno-black.woff2` is BCC Purno Black by the Bangladesh Computer Council. It is used with permission and may be redistributed with this app.
 
 ## Icons
 
