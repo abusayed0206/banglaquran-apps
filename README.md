@@ -15,7 +15,7 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 | Web | [quran.sayed.app](https://quran.sayed.app) |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases?q=windows-v) |
 | Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) |
-| Google Play | Coming soon |
+| Google Play | [Bangla Quran Audio](https://play.google.com/store/apps/details?id=dev.abusayed.quran) |
 | F-Droid | Coming soon |
 
 Requires Android 7.0 or later. The F-Droid submission uses the same signed APK as GitHub Releases. Once accepted, users can update between those channels without reinstalling. Google Play manages its own app signing, so compatibility with Play installs depends on the certificate Google uses.
