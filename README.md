@@ -14,11 +14,17 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 |---|---|
 | Web | [quran.sayed.app](https://quran.sayed.app) |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases?q=windows-v) |
+| macOS | From the next release: a `.dmg` for Apple Silicon and Intel on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=macos-v) |
+| Linux | From the next release: `.deb`, `.rpm` and `.AppImage` for x64 and ARM64 on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=linux-v) |
 | Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) |
 | Google Play | [Bangla Quran Audio](https://play.google.com/store/apps/details?id=dev.abusayed.quran) |
 | F-Droid | Coming soon |
 
-Requires Android 7.0 or later. The F-Droid submission uses the same signed APK as GitHub Releases. Once accepted, users can update between those channels without reinstalling. Google Play manages its own app signing, so compatibility with Play installs depends on the certificate Google uses.
+**Linux:** needs Ubuntu 22.04, Debian 12, a current Fedora, or anything newer. The AppImage includes the audio plugins it needs; make it executable with `chmod +x` and run it.
+
+**macOS:** the app isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+**Android:** requires Android 7.0 or later. The F-Droid submission uses the same signed APK as GitHub Releases. Once accepted, users can update between those channels without reinstalling. Google Play manages its own app signing, so compatibility with Play installs depends on the certificate Google uses.
 
 ## What makes it different
 
@@ -28,7 +34,7 @@ This app is made for Bangla speakers who want to **listen and understand**, not 
 - **Works with the screen off.** Follow the meaning while you walk, cook or travel.
 - **Bangla pronunciation and translation** under the Arabic, for people who do not read Arabic.
 - **Bangla first.** The menus, surah names and numbers are in Bangla, with English one tap away.
-- **One app for the web, Windows and Android**, with the same content.
+- **One app for the web, Windows, macOS, Linux and Android**, with the same content.
 
 ## Features
 
@@ -47,7 +53,7 @@ This app is made for Bangla speakers who want to **listen and understand**, not 
 
 ## Build
 
-You need the current Node.js LTS and Rust. For Android you also need JDK 21, Android SDK 37, build tools 37.0.0 and NDK 29, with `ANDROID_HOME` and `NDK_HOME` set.
+You need the current Node.js LTS and Rust. On Linux, also install Tauri's [system packages](https://v2.tauri.app/start/prerequisites/#linux) and `gstreamer1.0-plugins-good`. For Android you also need JDK 21, Android SDK 37, build tools 37.0.0 and NDK 29, with `ANDROID_HOME` and `NDK_HOME` set.
 
 ```bash
 npm ci
@@ -55,6 +61,8 @@ npm run tauri dev                                             # desktop, with li
 npm run tauri android dev                                     # Android device or emulator
 npm run tauri -- build --bundles nsis                         # Windows installer
 npm run tauri:windows:build -- --arch x64 --runner npm        # Windows Store package
+npm run tauri -- build --bundles deb,rpm,appimage              # Linux packages
+npm run tauri -- build --bundles dmg --target universal-apple-darwin # macOS app
 npm run tauri -- android build --debug --apk --target aarch64 # Android test APK
 ```
 
@@ -64,12 +72,14 @@ Android test builds use the ID `dev.abusayed.quran.debug`, so they install besid
 
 GitHub Actions builds every release:
 
-- Pull requests produce Windows packages and an Android test APK to try out.
+- Pull requests produce Windows, Linux and macOS packages and an Android test APK to try out. The Linux and macOS packages are also installed and must play a surah.
 - A `windows-v*` tag publishes the Windows installer and Store package.
+- A `linux-v*` tag publishes the `.deb`, `.rpm` and `.AppImage` packages for x64 and ARM64.
+- A `macos-v*` tag publishes the universal `.dmg`.
 - An `android-v*` tag publishes a signed APK.
 - Running the Android workflow with **Sign the bundle with the Play upload key** builds the Google Play bundle.
 
-For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
+All platforms share one version number, starting with the release after 1.1.4. For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
 
 ### Reproducing the Android APK
 

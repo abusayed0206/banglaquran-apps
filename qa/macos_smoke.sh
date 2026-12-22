@@ -23,12 +23,13 @@ osascript -e 'tell application "System Events" to tell (first process whose bund
   set position of window 1 to {0, 40}
   set size of window 1 to {1000, 700}
 end tell'
-sleep 2
-screencapture -x started.png
-
-# The play button on the first surah card
 brew install --quiet cliclick
-cliclick "c:${PLAY_AT:-300,400}"
+
+# Open the first surah, then press its large play button
+cliclick c:300,400
+sleep 8
+screencapture -x surah.png
+cliclick c:441,381
 
 clips=0
 for _ in $(seq 60); do

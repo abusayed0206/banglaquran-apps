@@ -1,4 +1,4 @@
-"""Start the packaged Linux app, play a surah and check that the audio really advances.
+"""Start the packaged Linux app, play a surah and check that images load and the audio really advances.
 
 Usage: python3 qa/linux_smoke.py <app binary or AppImage> <screenshot.png>
 """
@@ -43,8 +43,16 @@ try:
         time.sleep(0.5)
     with open(screenshot, "wb") as file:
         file.write(base64.b64decode(call("GET", session + "/screenshot")))
-    print("last state:", state, "clips played:", len(played))
+    images = js("return { loaded: document.querySelectorAll('img.ayah-img.loaded').length,"
+                " failed: document.querySelectorAll('.img-error').length }")
+    # Says whether linuxAudioUrl() in src/main.ts is still needed
+    direct = js("window.probe = new Audio(); const T = window.__TAURI__.core;"
+                "T.invoke('cache_ayah_media', { surahId: 112, ayah: 1, variant: 'arabic' }).then(p => { probe.src = T.convertFileSrc(p); });"
+                "return null") or time.sleep(5) or js("return { ready: probe.readyState, error: probe.error && probe.error.code }")
+    print("last state:", state, "clips played:", len(played), "images:", images, "direct asset:// audio:", direct)
     if len(played) < 3:
         sys.exit("Audio did not play")
+    if images["failed"] or not images["loaded"]:
+        sys.exit("Images did not load")
 finally:
     driver.terminate()

@@ -1,4 +1,11 @@
 {
+  "app": {
+    "security": {
+      "assetProtocol": {
+        "scope": ["$APPDATA/**/*", "$APPCACHE/**/*"]
+      }
+    }
+  },
   "bundle": {
     "category": "Education",
     "linux": {
