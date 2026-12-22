@@ -32,12 +32,14 @@ try:
     js("document.querySelector('.card-play[data-surah=\"112\"]').click()")
 
     # Three different clips must each play past their first moment.
-    played, state = set(), None
+    # Without a usable output GStreamer plays into nothing, so also look for a stream at the sound server.
+    played, state, sound = set(), None, False
     for _ in range(120):
         state = js("const a = document.getElementById('quran-audio');"
                    "return { src: a.src, time: a.currentTime, error: a.error && a.error.code }")
         if state["time"] > 0.3:
             played.add(state["src"])
+            sound = sound or bool(subprocess.check_output(["pactl", "list", "short", "sink-inputs"]).strip())
         if len(played) == 3:
             break
         time.sleep(0.5)
@@ -49,8 +51,9 @@ try:
     direct = js("window.probe = new Audio(); const T = window.__TAURI__.core;"
                 "T.invoke('cache_ayah_media', { surahId: 112, ayah: 1, variant: 'arabic' }).then(p => { probe.src = T.convertFileSrc(p); });"
                 "return null") or time.sleep(5) or js("return { ready: probe.readyState, error: probe.error && probe.error.code }")
-    print("last state:", state, "clips played:", len(played), "images:", images, "direct asset:// audio:", direct)
-    if len(played) < 3:
+    print("last state:", state, "clips played:", len(played), "sound stream:", sound, "images:", images, "direct asset:// audio:", direct)
+    call("DELETE", session)
+    if len(played) < 3 or not sound:
         sys.exit("Audio did not play")
     if images["failed"] or not images["loaded"]:
         sys.exit("Images did not load")
