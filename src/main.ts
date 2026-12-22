@@ -20,6 +20,7 @@ function getScriptLabel(sc: string, lang: AppLanguage): string {
 const BASE_BN = 'https://quranapibn.sayed.app';
 const BASE_EN = 'https://quranapien.sayed.app';
 const BASE_AR = 'https://quranapiar.sayed.app';
+declare const __LINUX__: boolean; // set in vite.config.ts
 const nativeAndroid = /Android/i.test(navigator.userAgent);
 const AUDIO_LANGUAGES = ['arabic', 'bengali', 'english'] as const;
 type AudioLanguage = typeof AUDIO_LANGUAGES[number];
@@ -1130,9 +1131,10 @@ function playAyah(idx: number, autoplay = true) {
     return;
   }
   state.repeatCount = 0;
+  if (__LINUX__) desktopClips.forEach(clip => void clip.source.then(URL.revokeObjectURL));
   desktopClips = state.settings.audioLanguages.map(language => {
     const clip: DesktopClip = { duration: 0, source: Promise.resolve('') };
-    clip.source = cacheAyahMedia(ayah, language).then(path => convertFileSrc(path), () => audioUrl(ayah, language));
+    clip.source = cacheAyahMedia(ayah, language).then(path => __LINUX__ ? linuxAudioUrl(path) : convertFileSrc(path), () => audioUrl(ayah, language));
     if (state.settings.audioLanguages.length > 1) {
       void clip.source.then(src => readDesktopDuration(src)).then(duration => {
         if (duration > 0) clip.duration = duration;
@@ -1142,6 +1144,12 @@ function playAyah(idx: number, autoplay = true) {
     return clip;
   });
   void playDesktopClip(0, 0, autoplay);
+}
+
+// WebKitGTK cannot play asset:// URLs (tauri-apps/tauri#3725). Tauri 2.13 fixes it; drop this and
+// __LINUX__ after upgrading.
+async function linuxAudioUrl(path: string): Promise<string> {
+  return URL.createObjectURL(await (await fetch(convertFileSrc(path))).blob());
 }
 
 interface DesktopClip {

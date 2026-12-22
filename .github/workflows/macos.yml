@@ -1,0 +1,76 @@
+name: macOS
+on:
+  pull_request:
+  push:
+    tags:
+      - 'macos-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      # "-" signs without an Apple account; Apple Silicon refuses to run unsigned apps.
+      - env:
+          APPLE_SIGNING_IDENTITY: '-'
+        run: npm run tauri -- build --ci --target universal-apple-darwin --bundles dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bangla-quran-macos
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  test:
+    name: Play audio on ${{ matrix.runner }}
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple Silicon and Intel
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bangla-quran-macos
+      - run: bash qa/macos_smoke.sh *.dmg
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: macos-screenshots-${{ matrix.runner }}
+          path: '*.png'
+
+  release:
+    name: Publish the macOS app
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: bangla-quran-macos
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ./*.dmg -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest=false
