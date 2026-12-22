@@ -13,10 +13,10 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 | Platform | Link |
 |---|---|
 | Web | [quran.sayed.app](https://quran.sayed.app) |
-| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases?q=windows-v) |
-| macOS | From the next release: a `.dmg` for Apple Silicon and Intel on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=macos-v) |
-| Linux | From the next release: `.deb`, `.rpm` and `.AppImage` for x64 and ARM64 on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=linux-v) |
-| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases?q=android-v) |
+| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases/tag/windows-v1.1.2) |
+| macOS | `.dmg` for Apple Silicon and Intel on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/macos-v1.1.4) |
+| Linux | `.deb`, `.rpm` and `.AppImage` for x64 and ARM64 on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/linux-v1.1.4) |
+| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/android-v1.1.4) |
 | Google Play | [Bangla Quran Audio](https://play.google.com/store/apps/details?id=dev.abusayed.quran) |
 | F-Droid | Coming soon |
 
@@ -79,7 +79,7 @@ GitHub Actions builds every release:
 - An `android-v*` tag publishes a signed APK.
 - Running the Android workflow with **Sign the bundle with the Play upload key** builds the Google Play bundle.
 
-All platforms share one version number, starting with the release after 1.1.4. For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
+All platforms share one version number, starting with the release after 1.1.4. For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). After publishing, update the release links at the top of this README, on [quran.sayed.app](https://quran.sayed.app), on sayed.app and in the GitHub profile. Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
 
 ### Reproducing the Android APK
 
