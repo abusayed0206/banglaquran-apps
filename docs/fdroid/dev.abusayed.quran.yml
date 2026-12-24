@@ -9,7 +9,7 @@ Categories:
   - Religion
 License: GPL-3.0-or-later
 AuthorName: abusayed0206
-AuthorWebSite: https://github.com/abusayed0206
+AuthorWebSite: https://sayed.app
 WebSite: https://quran.sayed.app
 SourceCode: https://github.com/abusayed0206/banglaquran-apps
 IssueTracker: https://github.com/abusayed0206/banglaquran-apps/issues
@@ -27,8 +27,7 @@ Builds:
     commit: android-v1.1.4
     sudo:
       - apt-get update
-      - apt-get install -y build-essential pkg-config libssl-dev nodejs npm rustup
-        openjdk-21-jdk-headless
+      - apt-get install -y build-essential npm rustup
     output: 
       src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
     prebuild:
