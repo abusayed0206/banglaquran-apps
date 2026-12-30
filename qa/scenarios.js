@@ -49,6 +49,15 @@ window.scenarios = async function () {
       const checked = $$('input[name="audioLang"]:checked').map((input) => input.value);
       equal(String(checked), String(saved ?? ['arabic', 'bengali']), 'chosen languages');
     },
+    async 'text fields are search forms, so WebView asks Google nothing about them'() {
+      const fields = $$('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select');
+      truthy(fields.length >= 2, 'no text fields found');
+      for (const field of fields) equal(field.closest('form')?.getAttribute('action'), '/search', `form of #${field.id}`);
+      const { href } = location;
+      $('#surah-search').form.requestSubmit();
+      await sleep(200);
+      equal(location.href, href, 'address after Enter');
+    },
     async 'home lists all surahs in the bundled fonts'() {
       await goHome();
       equal($$('.surah-card').length, 114, 'cards');

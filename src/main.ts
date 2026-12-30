@@ -2014,6 +2014,10 @@ function renderFilteredGrid() {
 }
 
 function setupFilters() {
+  document.addEventListener('submit', (event) => {
+    event.preventDefault(); // results follow the typing; Enter only closes the keyboard
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
   searchInput.addEventListener('input', renderFilteredGrid);
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
