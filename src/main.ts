@@ -1164,6 +1164,11 @@ function playAyah(idx: number, autoplay = true) {
     const resume = nativeSnapshot?.resumeTrackId;
     const clipIndex = state.settings.audioLanguages.findIndex(language => resume === prefix + language);
     const position = clipIndex >= 0 ? (nativeSnapshot?.resumePositionMs ?? 0) : 0;
+    if (!position) {
+      // Until the player reports back, the bar would still show the ayah before.
+      setProgress(0);
+      expTimeCur.textContent = expTimeDur.textContent = formatTime(0);
+    }
     void playNativeAyah(idx, position, autoplay, Math.max(0, clipIndex));
     return;
   }
@@ -1197,6 +1202,7 @@ interface DesktopClip {
 let desktopClips: DesktopClip[] = [];
 let desktopClipIndex = 0;
 let desktopLoadedClip: DesktopClip | undefined;
+let desktopStopped = false; // paused by the listener, perhaps just as a recording ended
 
 function readDesktopDuration(src: string): Promise<number> {
   return new Promise(resolve => {
@@ -1234,6 +1240,7 @@ async function playDesktopClip(index: number, position = 0, autoplay = true) {
   const clip = desktopClips[index];
   if (!clip) return;
   const request = ++desktopPlayRequest;
+  desktopStopped = !autoplay;
   audio.pause();
   desktopLoadedClip = undefined;
   desktopClipIndex = index;
@@ -1277,6 +1284,7 @@ function togglePlay() {
   }
   if (state.isPlaying || state.isLoading) {
     desktopPlayRequest++;
+    desktopStopped = true;
     audio.pause();
     state.isPlaying = false;
     state.isLoading = false;
@@ -1287,7 +1295,15 @@ function togglePlay() {
     } else if (!desktopLoadedClip) {
       void playDesktopClip(desktopClipIndex);
     } else {
-      audio.play().then(() => { state.isPlaying = true; setPlayState('playing'); });
+      desktopStopped = false;
+      state.isPlaying = true;
+      setPlayState('playing');
+      audio.play().catch(error => {
+        if (error.name === 'AbortError') return; // paused again before it started
+        state.isPlaying = false;
+        setPlayState('paused');
+        showToast(getStr('playbackFailed', state.settings.appLang));
+      });
     }
   }
 }
@@ -1615,12 +1631,18 @@ function setupAudioEvents() {
   }
   audio.addEventListener('loadstart', () => { if (state.isLoading) setPlayState('loading'); });
   audio.addEventListener('playing', () => { state.isPlaying = true; setPlayState('playing'); });
-  audio.addEventListener('pause', () => { state.isPlaying = false; setPlayState(playbackState()); });
+  audio.addEventListener('pause', () => {
+    // Reaching the end also pauses; what happens next is decided by 'ended'.
+    if (audio.ended) return;
+    state.isPlaying = false;
+    setPlayState(playbackState());
+  });
   
   audio.addEventListener('timeupdate', updateDesktopProgress);
   audio.addEventListener('durationchange', updateDesktopProgress);
 
   audio.addEventListener('ended', () => {
+    if (desktopStopped) return;
     if (desktopClipIndex + 1 < desktopClips.length) {
       void playDesktopClip(desktopClipIndex + 1);
       return;

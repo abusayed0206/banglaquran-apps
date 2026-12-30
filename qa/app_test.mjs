@@ -110,6 +110,8 @@ async function android(serial, offline) {
   };
   const back = () => shell('input keyevent KEYCODE_BACK');
 
+  // A slow emulator's own launcher can freeze, and its dialog would cover the app
+  if (offline) shell('settings put global hide_error_dialogs 1');
   adb('logcat', '-c');
   shell(`am force-stop ${app}`);
   shell('input keyevent KEYCODE_WAKEUP');
@@ -148,8 +150,7 @@ async function android(serial, offline) {
     await until('the picture', () => page.run(`document.querySelector('[data-do="share"]')?.disabled === false`));
     await page.run(`document.querySelector('[data-do="share"]').click()`);
     await until('the share sheet', () => /ResumedActivity.*(chooser|resolver|sharesheet)/i.test(shell('dumpsys activity activities')), 15000);
-    back();
-    await until('the app again', () => inFront());
+    await until('the app again', async () => { if (inFront()) return true; back(); await sleep(1500); });
     await page.run(`document.querySelector('[data-do="close"]').click()`);
     await until('the dialog closed', () => page.run(`!document.querySelector('.share-box')`));
   });
@@ -217,7 +218,8 @@ async function android(serial, offline) {
 
   await test('no crash or freeze', () => {
     const log = adb('logcat', '-d');
-    const bad = log.split('\n').filter((line) => /FATAL EXCEPTION|ANR in |Fatal signal/.test(line));
+    // "Process: <app>" follows a Java crash; the other two name the app themselves
+    const bad = log.split('\n').filter((line) => /Process: |ANR in |Fatal signal/.test(line) && line.includes(app));
     writeFileSync('android-logcat.txt', log);
     if (bad.length) throw new Error(bad.slice(0, 5).join(' | '));
   });
