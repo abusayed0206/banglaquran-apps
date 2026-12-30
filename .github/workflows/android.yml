@@ -50,9 +50,8 @@ jobs:
       - uses: android-actions/setup-android@v4.0.4
         with:
           packages: ''
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+      # The version comes from rust-toolchain.toml, the same as in the F-Droid build.
+      - run: rustup toolchain install && rustup target add x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -78,7 +77,7 @@ jobs:
               if (found !== v) throw Error(`${file} has ${found}, expected ${v}`);'
       - run: npm ci
       - if: matrix.package == 'debug'
-        run: npm run tauri -- android build --debug --apk --target aarch64 --ci
+        run: npm run tauri -- android build --debug --apk --target aarch64 x86_64 --ci
       - name: Run Android unit tests
         if: matrix.package == 'debug'
         working-directory: src-tauri/gen/android
@@ -145,6 +144,52 @@ jobs:
           name: bangla-quran-android-bundle
           path: src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
+
+  test:
+    name: Use the app on Android ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest image whose WebView can show the interface, and a current one.
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - uses: actions/download-artifact@v8
+        with:
+          name: bangla-quran-android-debug
+          path: apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install "$(find apk -name '*.apk' | head -1)"
+            node qa/app_test.mjs android offline
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: android-test-${{ matrix.api }}
+          path: |
+            android.png
+            android-logcat.txt
+          if-no-files-found: warn
 
   reproduce:
     if: github.event_name == 'push' || inputs.signed_apk

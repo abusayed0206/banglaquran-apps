@@ -36,10 +36,14 @@ export function applyTranslations(lang: AppLanguage) {
 
   setAria('exp-btn-prev', t.prevAyahAria);
   setAria('exp-btn-next', t.nextAyahAria);
+  setAria('player-expand-btn', t.focusOpenAria);
+  setAria('player-expanded', t.focusAria);
+  setAria('expanded-close', t.focusCloseAria);
+  setAria('focus-share-btn', t.shareAria);
+  for (const id of ['btn-repeat', 'exp-btn-repeat']) setAria(id, t.repeatAyah);
+  for (const id of ['btn-mute', 'exp-btn-mute']) setAria(id, t.muteAria);
   el('exp-ayah-label', t.ayahLabel);
 
-
-  
   // Left menu
   document.querySelector('#main-menu-panel .settings-title')!.textContent = t.menu;
   el('nav-home-sidebar', t.home);
@@ -119,8 +123,7 @@ export function applyTranslations(lang: AppLanguage) {
   }
   
   // Delete modal
-  document.querySelector('#delete-modal-overlay h3')!.textContent = t.deleteModalTitle;
-  document.querySelector('#delete-modal-overlay p')!.textContent = t.deleteModalDesc;
+  el('btn-resume-download', t.resume);
   el('btn-cancel-delete', t.cancel);
   el('btn-confirm-delete', t.delete);
   

@@ -64,12 +64,7 @@ pub fn get_cache_dir(app: &AppHandle) -> PathBuf {
     path
 }
 
-pub fn init_db(app: &AppHandle) -> SqlResult<()> {
-    fs::create_dir_all(get_data_dir(app)).unwrap_or_default();
-    fs::create_dir_all(get_cache_dir(app)).unwrap_or_default();
-    
-    let db_path = get_db_path(app);
-    let conn = Connection::open(db_path)?;
+fn create_tables(conn: &Connection) -> SqlResult<()> {
     conn.execute(
         "CREATE TABLE IF NOT EXISTS downloaded_files (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +81,23 @@ pub fn init_db(app: &AppHandle) -> SqlResult<()> {
         )",
         (),
     )?;
+    Ok(())
+}
+
+pub fn init_db(app: &AppHandle) -> SqlResult<()> {
+    fs::create_dir_all(get_data_dir(app)).unwrap_or_default();
+    fs::create_dir_all(get_cache_dir(app)).unwrap_or_default();
+    
+    let db_path = get_db_path(app);
+    let conn = Connection::open(db_path)?;
+    create_tables(&conn)?;
+    // Before 1.2.0 these surahs were downloaded without their Bismillah.
+    for surah in [21, 22, 33, 34, 35, 36, 114] {
+        let bismillah = get_local_path(&get_data_dir(app), "arabic", &format!("audio/{surah}/{surah}-0.mp3"));
+        if !bismillah.exists() {
+            conn.execute("UPDATE surah_downloads SET status = 'partial' WHERE surah_id = ?1", (surah,))?;
+        }
+    }
     Ok(())
 }
 
@@ -109,8 +121,10 @@ fn get_local_path_if_exists(
 
 #[tauri::command]
 pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, String> {
-    let db_path = get_db_path(&app);
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    read_statuses(&Connection::open(get_db_path(&app)).map_err(|e| e.to_string())?)
+}
+
+fn read_statuses(conn: &Connection) -> Result<HashMap<u32, String>, String> {
     let mut stmt = conn.prepare("SELECT surah_id, status FROM surah_downloads").map_err(|e| e.to_string())?;
     let mut map = HashMap::new();
     let rows = stmt.query_map([], |row| {
@@ -122,6 +136,17 @@ pub fn get_download_statuses(app: AppHandle) -> Result<HashMap<u32, String>, Str
         }
     }
     Ok(map)
+}
+
+fn set_download_status(conn: &Connection, surah_id: u32, status: &str) -> SqlResult<usize> {
+    conn.execute(
+        "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
+        (surah_id, status),
+    )
+}
+
+fn clear_download_status(conn: &Connection, surah_id: u32) -> SqlResult<usize> {
+    conn.execute("DELETE FROM surah_downloads WHERE surah_id = ?1", (surah_id,))
 }
 
 async fn download_file(url: &str, local_path: &std::path::Path) -> Result<(), String> {
@@ -254,7 +279,13 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
     
     let urls = collect_surah_urls(surah_id, &ayahs); // These are generated in ascending Ayah order!
     let total = urls.len();
-    
+
+    // Until every file is here the surah counts as partial, so it can be resumed or deleted
+    // even if the app is closed halfway. An SQLite connection cannot be held across an await.
+    let db_path = get_db_path(&app);
+    let open_db = || Connection::open(&db_path).map_err(|e| e.to_string());
+    set_download_status(&open_db()?, surah_id, "partial").map_err(|e| e.to_string())?;
+
     let (tx, mut rx) = tokio::sync::mpsc::channel(100);
     
     let data_dir = get_data_dir(&app);
@@ -269,31 +300,36 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
             let _permit = sem_clone.acquire().await;
             let _guard = asset_lock((lang.as_str(), rel_path.trim_start_matches('/'))).lock().await;
             
-            if data_path.exists() {
-                let _ = tx_clone.send(Ok(())).await;
-                return;
+            let mut result = Ok(());
+            if !data_path.exists() {
+                result = match tfs::read(&cache_path).await {
+                    Ok(bytes) => store_media(&data_path, &bytes).await,
+                    Err(_) => download_file(&full_url, &data_path).await,
+                };
             }
-            
-            let result = match tfs::read(&cache_path).await {
-                Ok(bytes) => store_media(&data_path, &bytes).await,
-                Err(_) => download_file(&full_url, &data_path).await,
-            };
-            let _ = tx_clone.send(result).await;
+            let size = tfs::metadata(&data_path).await.map_or(0, |file| file.len());
+            let _ = tx_clone.send(result.map(|_| size)).await;
         });
     }
     
     drop(tx); // Close the channel
     
     let mut downloaded = 0;
+    let mut bytes = 0;
     let mut first_error = None;
     while let Some(result) = rx.recv().await {
         match result {
-            Ok(()) => downloaded += 1,
+            Ok(size) => { downloaded += 1; bytes += size; }
             Err(error) => { first_error.get_or_insert(error); }
         }
-        if downloaded % 20 == 0 || downloaded == total {
-            let _ = app.emit("download_progress", format!("Downloading asset {} of {}", downloaded, total));
+        if downloaded % 8 == 0 || downloaded == total {
+            let _ = app.emit("download_progress", serde_json::json!({
+                "surah": surah_id, "done": downloaded, "total": total, "bytes": bytes,
+            }));
         }
+    }
+    if downloaded == 0 {
+        clear_download_status(&open_db()?, surah_id).map_err(|e| e.to_string())?;
     }
     if let Some(error) = first_error {
         return Err(error);
@@ -302,11 +338,7 @@ pub async fn download_surah_media(app: AppHandle, surah_id: u32) -> Result<(), S
         return Err("Surah download did not complete".into());
     }
 
-    let conn = Connection::open(get_db_path(&app)).map_err(|e| e.to_string())?;
-    conn.execute(
-        "INSERT OR REPLACE INTO surah_downloads (surah_id, status) VALUES (?1, ?2)",
-        (surah_id, "full"),
-    ).map_err(|e| e.to_string())?;
+    set_download_status(&open_db()?, surah_id, "full").map_err(|e| e.to_string())?;
     let _ = app.emit("download_complete", surah_id);
     
     Ok(())
@@ -344,10 +376,7 @@ pub async fn delete_surah_media(app: AppHandle, surah_id: u32) -> Result<(), Str
     // Remove from DB
     let db_path = get_db_path(&app);
     let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
-    conn.execute(
-        "DELETE FROM surah_downloads WHERE surah_id = ?1",
-        (surah_id,),
-    ).map_err(|e| e.to_string())?;
+    clear_download_status(&conn, surah_id).map_err(|e| e.to_string())?;
     
     Ok(())
 }
@@ -441,5 +470,59 @@ mod tests {
         assert!(download_file(&url, &path).await.is_err());
         server.join().unwrap();
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn download_status_goes_from_partial_to_full_and_can_be_cleared() {
+        let conn = Connection::open_in_memory().unwrap();
+        create_tables(&conn).unwrap();
+        create_tables(&conn).unwrap(); // every launch runs it again
+        set_download_status(&conn, 3, "partial").unwrap();
+        assert_eq!(read_statuses(&conn).unwrap()[&3], "partial");
+        set_download_status(&conn, 3, "full").unwrap();
+        assert_eq!(read_statuses(&conn).unwrap(), HashMap::from([(3, "full".to_string())]));
+        clear_download_status(&conn, 3).unwrap();
+        assert!(read_statuses(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn bundled_surahs_are_complete() {
+        let mut ayahs = 0;
+        for (index, source) in SURAHS_JSON.iter().enumerate() {
+            let surah = index as u64 + 1;
+            let list: Vec<Value> = serde_json::from_str(source).unwrap();
+            // Every surah except At-Tawbah opens with the Bismillah as ayah 0.
+            let first = if surah == 9 { 1 } else { 0 };
+            for (position, ayah) in list.iter().enumerate() {
+                assert_eq!(ayah["surah"], surah);
+                assert_eq!(ayah["ayah"], position as u64 + first, "surah {surah}");
+            }
+            ayahs += list.len() as u64 + first - 1;
+        }
+        assert_eq!(ayahs, 6236);
+    }
+
+    #[test]
+    fn a_download_covers_every_language_once() {
+        let ayahs: Vec<Value> = serde_json::from_str(SURAHS_JSON[111]).unwrap();
+        let urls = collect_surah_urls(112, &ayahs);
+        assert_eq!(urls.len(), ayahs.len() * 8); // 3 recordings and 5 pictures per ayah
+        let unique: std::collections::HashSet<_> = urls.iter().map(|(_, url, _)| url).collect();
+        assert_eq!(unique.len(), urls.len());
+        assert!(urls.iter().all(|(_, url, path)| url.starts_with("https://quranapi") && url.ends_with(path)));
+    }
+
+    #[test]
+    fn downloads_are_preferred_over_the_cache() {
+        let dir = tempfile::tempdir().unwrap();
+        let (data, cache) = (dir.path().join("data"), dir.path().join("cache"));
+        let find = || get_local_path_if_exists(&data, &cache, "arabic", "/audio/1/1-1.mp3");
+        assert_eq!(find(), None);
+        for base in [&cache, &data] {
+            let path = get_local_path(base, "arabic", "/audio/1/1-1.mp3");
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, b"x").unwrap();
+            assert_eq!(find(), Some(path));
+        }
     }
 }

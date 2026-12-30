@@ -10,9 +10,9 @@ Arabic text, pronunciation, translations, ayah images and audio are credited to
 The author uses this content with permission. It is downloaded from the project's own servers and is not stored in this repository.
 To reuse it in another project, ask the owners.
 
-## Font
+## Fonts
 
-`public/fonts/bcc-purno-black.woff2` is BCC Purno Black by the Bangladesh Computer Council. It is used with permission and may be redistributed with this app.
+Noto Serif Bengali and Noto Naskh Arabic, by the Noto Project Authors, are in `public/fonts/` under the [SIL Open Font License 1.1](public/fonts/OFL.txt).
 
 ## Icons
 

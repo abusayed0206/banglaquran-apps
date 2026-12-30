@@ -55,9 +55,7 @@ jobs:
       - uses: android-actions/setup-android@v4.0.4
         with:
           packages: ""
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-linux-android
+      - run: rustup toolchain install && rustup target add x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target

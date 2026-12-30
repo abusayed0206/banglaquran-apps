@@ -19,6 +19,9 @@
             </intent-filter>
         </activity>
 
+        <!-- No usage statistics from the system WebView -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"

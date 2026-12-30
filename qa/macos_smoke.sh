@@ -26,10 +26,10 @@ end tell'
 brew install --quiet cliclick
 
 # Open the first surah, then press its large play button
-cliclick c:300,400
+cliclick c:250,291
 sleep 8
 screencapture -x surah.png
-cliclick c:441,381
+cliclick c:757,174
 
 clips=0
 for _ in $(seq 60); do

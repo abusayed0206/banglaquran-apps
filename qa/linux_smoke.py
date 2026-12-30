@@ -1,4 +1,5 @@
-"""Start the packaged Linux app, play a surah and check that images load and the audio really advances.
+"""Start the packaged Linux app, play a surah, check that images load and the audio really advances,
+then run the shared scenarios.
 
 Usage: python3 qa/linux_smoke.py <app binary or AppImage> <screenshot.png>
 """
@@ -8,11 +9,11 @@ app, screenshot = os.path.abspath(sys.argv[1]), sys.argv[2]
 BASE = "http://127.0.0.1:4444"
 
 
-def call(method, path, body=None):
+def call(method, path, body=None, timeout=60):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(BASE + path, data, {"Content-Type": "application/json"}, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.load(response)["value"]
     except urllib.error.HTTPError as error:
         sys.exit(f"{path}: {error.read().decode()}")
@@ -52,10 +53,18 @@ try:
                 "T.invoke('cache_ayah_media', { surahId: 112, ayah: 1, variant: 'arabic' }).then(p => { probe.src = T.convertFileSrc(p); });"
                 "return null") or time.sleep(5) or js("return { ready: probe.readyState, error: probe.error && probe.error.code }")
     print("last state:", state, "clips played:", len(played), "sound stream:", sound, "images:", images, "direct asset:// audio:", direct)
+    call("POST", session + "/timeouts", {"script": 600000})
+    with open(os.path.join(os.path.dirname(__file__), "scenarios.js"), encoding="utf8") as file:
+        script = file.read() + "\nconst done = arguments[0]; scenarios().then(done, e => done([{ name: 'scenarios', ok: false, detail: String(e) }]));"
+    results = call("POST", session + "/execute/async", {"script": script, "args": []}, timeout=620)
+    for result in results:
+        print("ok  " if result["ok"] else "FAIL", result["name"], f"({result['detail']})")
     call("DELETE", session)
     if len(played) < 3 or not sound:
         sys.exit("Audio did not play")
     if images["failed"] or not images["loaded"]:
         sys.exit("Images did not load")
+    if not results or not all(result["ok"] for result in results):
+        sys.exit("Scenarios failed")
 finally:
     driver.terminate()

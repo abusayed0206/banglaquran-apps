@@ -1,0 +1,8 @@
+• New calm design and a clearer Bangla font
+• Focus view: one ayah at a time, large, with its neighbours dimmed
+• Share an ayah as a picture
+• Playback speed from 0.75x to 1.5x
+• Recitation keeps playing when you leave the app or swipe it away
+• Back closes an open panel first
+• Lock screen buttons move by ayah
+• Unfinished downloads can be continued or deleted
