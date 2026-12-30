@@ -44,6 +44,11 @@ window.scenarios = async function () {
   };
 
   const tests = {
+    async 'Arabic, then Bangla is the default audio'() {
+      const saved = JSON.parse(localStorage.getItem('qr-settings') ?? '{}').audioLanguages;
+      const checked = $$('input[name="audioLang"]:checked').map((input) => input.value);
+      equal(String(checked), String(saved ?? ['arabic', 'bengali']), 'chosen languages');
+    },
     async 'home lists all surahs in the bundled fonts'() {
       await goHome();
       equal($$('.surah-card').length, 114, 'cards');
@@ -137,6 +142,7 @@ window.scenarios = async function () {
         return clips.size >= 3;
       }, 90000).catch(async (error) => { throw new Error(`${error.message}; heard ${clips.size}, now ${JSON.stringify(await position())}, button ${$('#btn-play').className}`); });
       truthy($('.ayah-card.playing'), 'no ayah is highlighted');
+      equal($$('input[name="audioLang"]:checked').length, 2, 'languages');
     },
     async 'focus view follows, steps and changes speed'() {
       await openSurah(112);
