@@ -4,6 +4,7 @@ Listen your way
 • Recitation in Arabic, with Bangla and English audio
 • Pick one or more audio languages, played one after another for each ayah
 • Repeat each ayah 1, 2, 3 or 5 times, or without end
+• Play slower or faster, from 0.75x to 1.5x
 • Move on to the next ayah and the next surah automatically
 • Playback keeps going in the background, with controls in the notification and on the lock screen
 
@@ -13,10 +14,12 @@ Read along
 • English pronunciation and English translation
 • Show any combination of these, one under another
 • The ayah being recited is highlighted
+• Focus view shows one ayah at a time, large
+• Share an ayah as a picture
 
 Listen offline
 • Download any surah once and listen without an internet connection
-• Remove a download whenever you need the space back
+• Continue an unfinished download, or remove one whenever you need the space back
 
 Easy to use
 • Find a surah by name or number
