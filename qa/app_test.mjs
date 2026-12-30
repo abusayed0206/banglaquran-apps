@@ -111,7 +111,13 @@ async function android(serial, offline) {
   const back = () => shell('input keyevent KEYCODE_BACK');
 
   // A slow emulator's own launcher can freeze, and its dialog would cover the app
-  if (offline) shell('settings put global hide_error_dialogs 1');
+  if (offline) {
+    shell('settings put global hide_error_dialogs 1');
+    shell('pm disable-user --user 0 com.google.android.googlequicksearchbox || true');
+    // A fresh emulator is busy for minutes; what it starves then says nothing about the app
+    await until('the emulator to settle', () => Number(shell('cat /proc/loadavg').split(' ')[0]) < 4, 300000)
+      .catch((error) => console.log(error.message));
+  }
   adb('logcat', '-c');
   shell(`am force-stop ${app}`);
   shell('input keyevent KEYCODE_WAKEUP');
