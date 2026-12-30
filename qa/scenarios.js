@@ -203,6 +203,29 @@ window.scenarios = async function () {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       await until('focus view closed', () => !open('#player-expanded'));
     },
+    async 'an ayah becomes a picture to share'() {
+      await openSurah(112);
+      $('#ayah-1 .share-ayah-btn').click();
+      const drawn = (height) => until(`a picture ${height} high`, () => {
+        const picture = $('.share-preview img');
+        return picture && !picture.hidden && picture.naturalWidth === 1080 && picture.naturalHeight === height;
+      });
+      await drawn(1350);
+      $('.share-box [data-size="story"]').click();
+      await drawn(1920);
+      $('.share-box input[value="englishT"]').click();
+      await drawn(1920);
+      equal($$('.share-box input:checked').length, 3, 'languages on the picture');
+      if (!android) {
+        $('.share-box [data-do="save"]').click();
+        await until('the saved message', () => $('.share-status').textContent.includes('সেভ'));
+      }
+      $('.share-box input[value="englishT"]').click();
+      $('.share-box [data-size="post"]').click();
+      history.back();
+      await until('the dialog closed', () => !$('.share-box'));
+      equal(location.hash, '#/surah/112', 'page');
+    },
     async 'a surah downloads from the list, plays from the files and can be deleted'() {
       await openSurah(112);
       await invoke('delete_surah_media', { surahId: 108 });

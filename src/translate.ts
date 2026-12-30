@@ -39,6 +39,7 @@ export function applyTranslations(lang: AppLanguage) {
   setAria('player-expand-btn', t.focusOpenAria);
   setAria('player-expanded', t.focusAria);
   setAria('expanded-close', t.focusCloseAria);
+  setAria('focus-share-btn', t.shareAria);
   for (const id of ['btn-repeat', 'exp-btn-repeat']) setAria(id, t.repeatAyah);
   for (const id of ['btn-mute', 'exp-btn-mute']) setAria(id, t.muteAria);
   el('exp-ayah-label', t.ayahLabel);

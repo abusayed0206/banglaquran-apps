@@ -160,6 +160,7 @@
 
 .ayah-card.playing .ayah-key { font-weight: 700; }
 
+.ayah-actions { display: flex; gap: var(--space-2); }
 .play-ayah-btn { color: var(--color-text-muted); }
 .ayah-card.playing .play-ayah-btn { color: var(--color-gold); border-color: var(--color-border-gold); }
 @media (hover: hover) {
@@ -1033,3 +1034,46 @@
   .focus-bottom { gap: 0; }
   .exp-ctrl-play { width: 48px; height: 48px; }
 }
+
+/* ─── Share picture ──────────────────────────────────
+   Fixed rows of controls; the preview takes the height that is left. */
+.share-box {
+  --w: min(94vw, 560px);
+  --controls: 250px;
+  margin: auto;
+  width: var(--w);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  overflow-y: auto;
+  padding: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.share-box[open] { display: flex; }
+.share-box::backdrop { background: rgba(0, 0, 0, 0.6); }
+.share-top { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+.share-group { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.share-group > * { min-height: 44px; background: transparent; }
+.share-preview {
+  --ratio: 0.8;
+  position: relative;
+  flex: none;
+  align-self: center;
+  height: max(120px, min(calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px - var(--controls)), calc((var(--w) - 2 * var(--space-4)) / var(--ratio))));
+  aspect-ratio: var(--ratio);
+  border-radius: var(--radius);
+  background: #161C28;
+  overflow: hidden;
+}
+.share-preview[data-size="story"] { --ratio: 0.5625; }
+.share-preview img { width: 100%; height: 100%; object-fit: contain; }
+.share-preview .share-turn { position: absolute; top: 50%; translate: 0 -50%; left: var(--space-2); background: var(--color-surface); }
+.share-preview .share-turn + .share-turn { left: auto; right: var(--space-2); }
+.share-status { min-height: 1.5em; text-align: center; font-size: 0.85rem; color: var(--color-text-muted); }
+.share-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.share-actions .btn { flex: 1 1 auto; min-height: 44px; padding-inline: var(--space-3); }
+.share-actions .btn:disabled { opacity: 0.5; }
+@media (max-width: 520px) { .share-box { --controls: 320px; } }

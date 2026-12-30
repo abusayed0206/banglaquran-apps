@@ -49,6 +49,12 @@ class SpeedArgs {
 }
 
 @InvokeArg
+class ShareArgs {
+    var files: List<String> = emptyList()
+    var text: String = ""
+}
+
+@InvokeArg
 class SystemBarsArgs {
     var light: Boolean = false
 }

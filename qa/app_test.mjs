@@ -140,6 +140,20 @@ async function android(serial, offline) {
     await page.run(`document.querySelector('input[name="repeat"][value="1"]').click()`);
   });
 
+  await test('sharing an ayah opens the share sheet', async () => {
+    await home(page);
+    await page.run(`document.querySelector('.surah-card[data-surah-id="112"]').click()`);
+    await until('the surah', () => page.run(`!!document.querySelector('#ayah-1 .share-ayah-btn')`));
+    await page.run(`document.querySelector('#ayah-1 .share-ayah-btn').click()`);
+    await until('the picture', () => page.run(`document.querySelector('[data-do="share"]')?.disabled === false`));
+    await page.run(`document.querySelector('[data-do="share"]').click()`);
+    await until('the share sheet', () => /ResumedActivity.*(chooser|resolver|sharesheet)/i.test(shell('dumpsys activity activities')), 15000);
+    back();
+    await until('the app again', () => inFront());
+    await page.run(`document.querySelector('[data-do="close"]').click()`);
+    await until('the dialog closed', () => page.run(`!document.querySelector('.share-box')`));
+  });
+
   await test('Back closes Settings on the home page and stays in the app', async () => {
     await home(page);
     await page.run(`document.querySelector('#settings-trigger').click()`);

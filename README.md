@@ -41,6 +41,8 @@ This app is made for Bangla speakers who want to **listen and understand**, not 
 - Arabic text with Bangla and English pronunciation and translation
 - Download a surah and listen offline
 - Background playback with notification and lock screen controls on Android
+- Share an ayah as a picture
+- Playback speed from 0.75× to 1.5×
 - Repeat an ayah, and move on to the next ayah and surah automatically
 - Bangla and English menus, dark and light themes
 

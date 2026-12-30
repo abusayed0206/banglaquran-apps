@@ -1,7 +1,10 @@
 package app.tauri.quranplayback
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -11,6 +14,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import app.tauri.plugin.PluginManager
+import java.io.File
 
 @TauriPlugin
 class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
@@ -77,6 +81,39 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun getState(invoke: Invoke) = withPlayer(invoke) {}
+
+    // Opens the share sheet for pictures the app saved in its share cache.
+    @Command
+    fun share(invoke: Invoke) {
+        val args = invoke.parseArgs(ShareArgs::class.java)
+        val current = PluginManager.activity ?: activity
+        val folder = File(current.cacheDir, "share").canonicalFile
+        val pictures = args.files.map { File(it).canonicalFile }
+        if (pictures.isEmpty() || pictures.any { it.parentFile != folder || !it.isFile }) {
+            invoke.reject("Nothing to share")
+            return
+        }
+        val uris = ArrayList<Uri>(pictures.map {
+            FileProvider.getUriForFile(current, "${current.packageName}.fileprovider", it)
+        })
+        val send = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
+            type = "image/png"
+            if (uris.size > 1) putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            else putExtra(Intent.EXTRA_STREAM, uris[0])
+            putExtra(Intent.EXTRA_TEXT, args.text)
+            // Gives the sheet its preview and the chosen app its read access
+            clipData = ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        current.runOnUiThread {
+            try {
+                current.startActivity(Intent.createChooser(send, null))
+                invoke.resolve()
+            } catch (error: Exception) {
+                invoke.reject(error.message ?: "Sharing failed")
+            }
+        }
+    }
 
     // Dark status/navigation bar icons for the light theme, light icons for the dark one.
     // Returns the space the bars take, in CSS pixels: older WebViews do not report it to the page.

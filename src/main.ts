@@ -5,6 +5,7 @@ import { SURAHS } from "./data/surahs";
 import "./styles.css";
 import { applyTranslations } from "./translate";
 import { formatNumber, getStr, AppLanguage } from "./i18n";
+import { closeShare, openShare } from "./share";
 
 // ── Constants ────────────────────────────────────────────────────────────
 
@@ -376,6 +377,21 @@ async function toggleDownload(surahId: number) {
   showToast(message);
 }
 
+function shareAyah(ayah: AyahData) {
+  const lang = state.settings.appLang;
+  const surah = SURAHS[ayah.surah - 1];
+  const insideFocus = playerExpanded.classList.contains('open');
+  enterPanel();
+  openShare({
+    surah: ayah.surah,
+    name: lang === 'en' ? surah.english : surah.bengali,
+    ayah: ayah.ayah,
+    parts: ([['arabicP', 'arabic'], ['bengaliT', 'bengaliTranslation'], ['englishT', 'englishTranslation']] as const)
+      .map(([key, label]) => ({ key, label: getStr(label, lang), source: () => ayahImageSrc(ayah, key) })),
+    chosen: state.settings.multiScripts,
+  }, lang, nativeAndroid, insideFocus ? closeShare : () => dismissPanels());
+}
+
 let toastTimer = 0;
 function showToast(message: string) {
   toast.textContent = message;
@@ -411,6 +427,7 @@ let suppressRoute = false;
 // An open panel owns one history entry, so Back closes it before it leaves the page.
 // Routes changed meanwhile, such as the next surah starting, are written once it is closed.
 let panelEntry = false;
+let panelLeaving = false;
 let afterPanel: (() => void) | undefined;
 
 function enterPanel() {
@@ -422,12 +439,14 @@ function enterPanel() {
 function dismissPanels(then?: () => void) {
   hidePanels();
   if (panelEntry) {
-    afterPanel = then;
-    history.back();
+    afterPanel ??= then;
+    if (!panelLeaving) history.back();
+    panelLeaving = true;
   } else then?.();
 }
 
 function hidePanels() {
+  closeShare();
   answerDialog?.('cancel');
   hideMenus();
   hideSettings();
@@ -462,7 +481,7 @@ function setupRouteHistory() {
   window.addEventListener('popstate', (event) => {
     hidePanels();
     if (panelEntry) {
-      panelEntry = false;
+      panelEntry = panelLeaving = false;
       syncRoute(siteHeader.dataset.page as 'home' | 'surah' | 'about', currentViewSurahId ?? undefined);
       const then = afterPanel;
       afterPanel = undefined;
@@ -651,6 +670,7 @@ function updateAyahsText() {
   ayahList.querySelectorAll<HTMLElement>('.ayah-card').forEach(card => {
     const ayah = Number(card.id.replace('ayah-', ''));
     card.querySelector('.ayah-key')!.textContent = ayahKey(currentViewSurahId!, ayah);
+    card.querySelector('.share-ayah-btn')?.setAttribute('aria-label', getStr('shareAria', state.settings.appLang));
     card.querySelectorAll<HTMLElement>('.ayah-img-wrap').forEach(wrap => {
       wrap.querySelector('img')!.alt = ayahAlt(ayah, wrap.dataset.script!);
     });
@@ -939,6 +959,7 @@ function renderAyahs(ayahs: AyahData[], focusAyah?: number) {
       <div class="ayah-header">
         <span class="ayah-key">${ayahKey(ayah.surah, ayah.ayah)}</span>
         <div class="ayah-actions">
+          ${isBismillah ? '' : `<button class="btn btn-icon btn-ghost share-ayah-btn" aria-label="${getStr('shareAria', state.settings.appLang)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>`}
           <button class="btn btn-icon btn-ghost play-ayah-btn" aria-label="${getStr('play', state.settings.appLang)}" data-idx="${realIdx}">
             ${PLAY_ICONS}
           </button>
@@ -970,6 +991,7 @@ function renderAyahs(ayahs: AyahData[], focusAyah?: number) {
       });
     });
 
+    card.querySelector('.share-ayah-btn')?.addEventListener('click', () => shareAyah(ayah));
     card.querySelector('.play-ayah-btn')!.addEventListener('click', () => {
       if (currentViewSurahId === currentPlayerSurahId &&
           state.viewAyahs[realIdx]?.ayah === state.playerAyahs[state.playerIdx]?.ayah &&
@@ -1536,6 +1558,7 @@ function setupFocusView() {
     renderFocus();
   });
   expandedClose.addEventListener('click', () => dismissPanels());
+  $('focus-share-btn').addEventListener('click', () => { const ayah = state.playerAyahs[state.playerIdx]; if (ayah) shareAyah(ayah); });
   playerExpanded.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft') step(-1);
     else if (event.key === 'ArrowRight') step(1);
@@ -1773,7 +1796,7 @@ function setupMainMenu() {
   btnCancelDelete.addEventListener('click', () => dismissPanels());
   btnConfirmDelete.addEventListener('click', () => { answerDialog?.('delete'); dismissPanels(); });
   btnResumeDownload.addEventListener('click', () => { answerDialog?.('resume'); dismissPanels(); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && panelEntry) dismissPanels(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && panelEntry && !document.querySelector('dialog[open]')) dismissPanels(); });
 }
 
 function hideMenus() {
