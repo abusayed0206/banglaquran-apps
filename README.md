@@ -13,10 +13,10 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 | Platform | Link |
 |---|---|
 | Web | [quran.sayed.app](https://quran.sayed.app) |
-| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases/tag/windows-v1.1.2) |
-| macOS | `.dmg` for Apple Silicon and Intel on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/macos-v1.1.4) |
-| Linux | `.deb`, `.rpm` and `.AppImage` for x64 and ARM64 on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/linux-v1.1.4) |
-| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/android-v1.1.4) |
+| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9N3GSZ7V18ZP) or the [installer](https://github.com/abusayed0206/banglaquran-apps/releases/tag/windows-v1.2.0) |
+| macOS | `.dmg` for Apple Silicon and Intel on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/macos-v1.2.0) |
+| Linux | `.deb`, `.rpm` and `.AppImage` for x64 and ARM64 on [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/linux-v1.2.0) |
+| Android APK | [GitHub Releases](https://github.com/abusayed0206/banglaquran-apps/releases/tag/android-v1.2.0) |
 | Google Play | [Bangla Quran Audio](https://play.google.com/store/apps/details?id=dev.abusayed.quran) |
 | F-Droid | Coming soon |
 
@@ -100,7 +100,7 @@ GitHub Actions uses separate credentials for public APKs and Play uploads.
 
 ## Privacy
 
-The app collects no personal data. It downloads Quran audio and images from the project's servers. See the [privacy policy](https://abusayed.dev/quran/privacy-policy).
+The app collects no personal data. It downloads Quran audio and images from the project's servers. See the [privacy policy](https://quran.sayed.app/privacy-policy/).
 
 ## Credits and licence
 
