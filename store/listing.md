@@ -7,9 +7,11 @@ Shared for both languages:
 - **Category:** Books & Reference (alternative: Education)
 - **Tags:** Quran, Islam, Audio
 - **Contact website:** https://abusayed.dev
-- **Privacy policy:** https://abusayed.dev/quran/privacy-policy
+- **Privacy policy:** https://quran.sayed.app/privacy-policy/
 - **Contains ads:** No · **In-app purchases:** No
 - **Data safety:** no data collected or shared; no account
+- **Tablet and desktop screenshots:** `tablet-7`, `tablet-10` and `windows` (1920x1080, also for Chromebooks)
+- **Microsoft Store artwork:** `windows/art`
 - **Graphics:** `feature-graphic-en.png` / `feature-graphic-bn.png` (1024x500, 24-bit), `icon-512.png` (512x512, 32-bit)
 
 ---
@@ -60,7 +62,7 @@ Source
 The Arabic text, Bangla pronunciation and Bangla translation are published by the Islamic Foundation Bangladesh and taken from Quran.gov.bd.
 
 Privacy
-No ads, no account and no sign-in. The app does not collect or share any personal data. Privacy policy: https://abusayed.dev/quran/privacy-policy
+No ads, no account and no sign-in. The app does not collect or share any personal data. Privacy policy: https://quran.sayed.app/privacy-policy/
 
 ### Release notes 1.2.0
 
@@ -121,7 +123,7 @@ No ads, no account and no sign-in. The app does not collect or share any persona
 আরবি আয়াত, বাংলা উচ্চারণ ও বাংলা অনুবাদ ইসলামিক ফাউন্ডেশন বাংলাদেশ কর্তৃক প্রকাশিত এবং Quran.gov.bd থেকে সংগৃহীত।
 
 গোপনীয়তা
-কোনো বিজ্ঞাপন নেই, অ্যাকাউন্ট বা লগইন লাগে না। অ্যাপটি কোনো ব্যক্তিগত তথ্য সংগ্রহ বা শেয়ার করে না। গোপনীয়তা নীতি: https://abusayed.dev/quran/privacy-policy
+কোনো বিজ্ঞাপন নেই, অ্যাকাউন্ট বা লগইন লাগে না। অ্যাপটি কোনো ব্যক্তিগত তথ্য সংগ্রহ বা শেয়ার করে না। গোপনীয়তা নীতি: https://quran.sayed.app/privacy-policy/
 
 ### Release notes 1.2.0
 
