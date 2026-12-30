@@ -30,8 +30,7 @@ Builds:
       - apt-get install -y build-essential npm rustup
     output: 
       src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
-    prebuild:
-      - cargo --version
+    prebuild: cargo --version
     build:
       - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
       - export NDK_HOME=$$NDK$$

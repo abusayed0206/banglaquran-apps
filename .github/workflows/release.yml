@@ -33,11 +33,19 @@ jobs:
           $installer = Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter *.exe
           Start-Process $installer.FullName -ArgumentList '/S' -Wait
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Bangla Quran Audio" -Filter BanglaQuranAudio.exe
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --autoplay-policy=no-user-gesture-required'
+          # Apps started as administrator only take browser arguments from this policy.
+          $browser = '--remote-debugging-port=9222 --autoplay-policy=no-user-gesture-required'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $browser
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments /v BanglaQuranAudio.exe /t REG_SZ /d $browser /f
           $app = Start-Process $exe.FullName -PassThru
           node qa/app_test.mjs windows 9222
           $result = $LASTEXITCODE
-          Stop-Process $app -Force
+          if ($result) {
+            "App exited: $($app.HasExited) $($app.ExitCode)"
+            Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 3 -ErrorAction Ignore | Format-List Message
+          }
+          Stop-Process $app -Force -ErrorAction Ignore
           exit $result
       # The Store signs the package, so register its unpacked contents instead of installing it.
       - name: Register and start the Store package

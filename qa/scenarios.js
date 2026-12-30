@@ -119,6 +119,7 @@ window.scenarios = async function () {
       await until('home', () => $('#screen-home').style.display !== 'none');
     },
     async 'audio plays in every chosen language and moves on'() {
+      await pause(); // the button would only pause a surah that is already playing
       await goHome();
       $('.card-play[data-surah="112"]').click();
       const clips = new Set();
