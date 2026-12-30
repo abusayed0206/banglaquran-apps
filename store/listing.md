@@ -6,7 +6,7 @@ Shared for both languages:
 
 - **Category:** Books & Reference (alternative: Education)
 - **Tags:** Quran, Islam, Audio
-- **Contact website:** https://abusayed.dev
+- **Contact website:** https://sayed.app
 - **Privacy policy:** https://quran.sayed.app/privacy-policy/
 - **Contains ads:** No · **In-app purchases:** No
 - **Data safety:** no data collected or shared; no account
