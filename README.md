@@ -53,7 +53,7 @@ This app is made for Bangla speakers who want to **listen and understand**, not 
 
 ## Build
 
-You need the current Node.js LTS and Rust. On Linux, also install Tauri's [system packages](https://v2.tauri.app/start/prerequisites/#linux) and `gstreamer1.0-plugins-good`. For Android you also need JDK 21, Android SDK 37, build tools 37.0.0 and NDK 29, with `ANDROID_HOME` and `NDK_HOME` set.
+You need the current Node.js LTS and Rust through rustup, which installs the version in `rust-toolchain.toml`. On Linux, also install Tauri's [system packages](https://v2.tauri.app/start/prerequisites/#linux) and `gstreamer1.0-plugins-good`. For Android you also need JDK 21, Android SDK 37, build tools 37.0.0 and NDK 29, with `ANDROID_HOME` and `NDK_HOME` set.
 
 ```bash
 npm ci
@@ -72,14 +72,14 @@ Android test builds use the ID `dev.abusayed.quran.debug`, so they install besid
 
 GitHub Actions builds every release:
 
-- Pull requests produce Windows, Linux and macOS packages and an Android test APK to try out. The Linux and macOS packages are also installed and must play a surah.
+- Pull requests produce Windows, Linux and macOS packages and an Android test APK to try out. Every package is also installed and must play a surah; see [the tests](qa/README.md).
 - A `windows-v*` tag publishes the Windows installer and Store package.
 - A `linux-v*` tag publishes the `.deb`, `.rpm` and `.AppImage` packages for x64 and ARM64.
 - A `macos-v*` tag publishes the universal `.dmg`.
 - An `android-v*` tag publishes a signed APK.
 - Running the Android workflow with **Sign the bundle with the Play upload key** builds the Google Play bundle.
 
-All platforms share one version number, starting with the release after 1.1.4. For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.1.4 is 1001004). After publishing, update the release links at the top of this README, on [quran.sayed.app](https://quran.sayed.app), on sayed.app and in the GitHub profile. Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1001004.txt` using the new version code.
+All platforms share one version number, starting with 1.2.0. For a new version, change `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, refresh both lock files, and `versionCode` in `src-tauri/tauri.android.conf.json` (1.2.0 is 1002000). After publishing, update the release links at the top of this README, on [quran.sayed.app](https://quran.sayed.app), on sayed.app and in the GitHub profile. Add one changelog per language in `fastlane/metadata/android/<locale>/changelogs/1002000.txt` using the new version code.
 
 ### Reproducing the Android APK
 
@@ -104,4 +104,4 @@ The app collects no personal data. It downloads Quran audio and images from the 
 
 Quran content: [Quran.gov.bd](https://quran.gov.bd), Islamic Foundation Bangladesh.
 
-The code is licensed under the [GNU GPL v3.0 or later](LICENSE). The Quran content and the font are not part of that licence; see [NOTICE.md](NOTICE.md).
+The code is licensed under the [GNU GPL v3.0 or later](LICENSE). The Quran content and the fonts are not part of that licence; see [NOTICE.md](NOTICE.md).

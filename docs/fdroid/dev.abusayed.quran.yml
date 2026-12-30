@@ -1,7 +1,7 @@
 AntiFeatures:
   NonFreeAssets:
-    en-US: The bundled BCC Purno font and the Quran images and audio that the app
-      downloads are used with permission, not under a free licence.
+    en-US: The Quran images and audio that the app downloads are used with permission,
+      not under a free licence.
   TetheredNet:
     en-US: Quran images and audio come only from the author's servers under sayed.app,
       and the address cannot be changed in the app.
@@ -22,17 +22,16 @@ Binaries:
   https://github.com/abusayed0206/banglaquran-apps/releases/download/android-v%v/bangla-quran-audio-%v.apk
 
 Builds:
-  - versionName: 1.1.4
-    versionCode: 1001004
-    commit: android-v1.1.4
+  - versionName: 1.2.0
+    versionCode: 1002000
+    commit: android-v1.2.0
     sudo:
       - apt-get update
       - apt-get install -y build-essential npm rustup
     output: 
       src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
     prebuild:
-      - rustup toolchain install 1.99.1 --profile minimal --target aarch64-linux-android,armv7-linux-androideabi
-      - rustup default 1.99.1
+      - cargo --version
     build:
       - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
       - export NDK_HOME=$$NDK$$
@@ -50,5 +49,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: 
   src-tauri/tauri.android.conf.json|"versionCode":\s*(\d+)|src-tauri/tauri.conf.json|"version":\s*"([^"]+)"
-CurrentVersion: 1.1.4
-CurrentVersionCode: 1001004
+CurrentVersion: 1.2.0
+CurrentVersionCode: 1002000
