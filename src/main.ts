@@ -108,7 +108,9 @@ function loadSettings() {
     const selected = AUDIO_LANGUAGES.filter(language =>
       Array.isArray(audioLanguages) ? audioLanguages.includes(language) : audioLang === language,
     );
-    return { ...defaultSettings(), ...saved, audioLanguages: selected.length ? selected : ['arabic'] };
+    // Before 1.2.0, which added the speed, a single language could be saved without being chosen.
+    const chosen = selected.length > 0 && ('speed' in saved || selected.includes('english'));
+    return { ...defaultSettings(), ...saved, audioLanguages: chosen ? selected : defaultSettings().audioLanguages };
   } catch { return defaultSettings(); }
 }
 

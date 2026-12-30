@@ -144,6 +144,42 @@ window.scenarios = async function () {
       truthy($('.ayah-card.playing'), 'no ayah is highlighted');
       equal($$('input[name="audioLang"]:checked').length, 2, 'languages');
     },
+    async 'the timer and progress bar cover every language of an ayah as one'() {
+      await openSurah(112);
+      await pause();
+      const label = () => $('#player-ayah-label').textContent;
+      const seconds = (id) => $(id).textContent.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+      const share = () => Number($('#exp-progress-fill').style.transform.match(/scaleX\((.+)\)/)?.[1] ?? 0);
+      const start = async () => {
+        $('#ayah-2 .play-ayah-btn').click();
+        await playing();
+        await until('the full length', () => seconds('#exp-time-dur') > 0);
+        return label();
+      };
+      const ayah = await start();
+      const samples = [];
+      await until('the next ayah', async () => {
+        const { clip } = await position();
+        if (label() === ayah) samples.push({ clip, time: seconds('#exp-time-cur'), length: seconds('#exp-time-dur'), share: share() });
+        return label() !== ayah;
+      }, 60000);
+      const clips = [...new Set(samples.map((s) => s.clip))].filter(Boolean);
+      truthy(clips.length >= 2, `heard ${clips.length} recordings`);
+      const lengths = new Set(samples.map((s) => s.length));
+      truthy(Math.max(...lengths) - Math.min(...lengths) <= 1, `the length changed: ${[...lengths]}`);
+      for (let i = 1; i < samples.length; i++) {
+        truthy(samples[i].time >= samples[i - 1].time, `the timer went back from ${samples[i - 1].time} to ${samples[i].time}`);
+        truthy(samples[i].share >= samples[i - 1].share - 0.02, `the bar went back from ${samples[i - 1].share} to ${samples[i].share}`);
+      }
+      truthy(samples.at(-1).share > 0.8, `the bar ended at ${samples.at(-1).share}`);
+      await pause();
+      await start();
+      const first = (await position()).clip;
+      const track = $('#exp-progress-track').getBoundingClientRect();
+      $('#exp-progress-track').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: track.left + track.width * 0.8 }));
+      await until('the second recording after seeking', async () => { const p = await position(); return p.playing && p.clip && p.clip !== first && share() > 0.7; });
+      await pause();
+    },
     async 'focus view follows, steps and changes speed'() {
       await openSurah(112);
       if (!running()) $('#btn-play').click();
