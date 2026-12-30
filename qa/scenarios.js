@@ -35,7 +35,9 @@ window.scenarios = async function () {
     await until(`surah ${id}`, () => location.hash === `#/surah/${id}` && $('.ayah-card'));
   };
   const setLanguage = async (language) => { if (document.documentElement.lang !== language) $('#lang-toggle').click(); await sleep(50); };
-  const pause = async () => { if ((await position()).playing) $('#btn-play').click(); await until('pause', async () => !(await position()).playing); };
+  // The button, because between two clips nothing sounds although the player is running
+  const running = () => ['is-playing', 'is-loading'].some((state) => $('#btn-play').classList.contains(state));
+  const pause = async () => { if (running()) $('#btn-play').click(); await until('pause', async () => !running() && !(await position()).playing); };
   const noSideScroll = (where) => {
     const extra = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     truthy(extra <= 0, `${where} is ${extra}px wider than the screen`);
@@ -133,12 +135,12 @@ window.scenarios = async function () {
         const p = await position();
         if (p.playing && p.time > 0.3) clips.add(p.clip);
         return clips.size >= 3;
-      }, 90000);
+      }, 90000).catch(async (error) => { throw new Error(`${error.message}; heard ${clips.size}, now ${JSON.stringify(await position())}, button ${$('#btn-play').className}`); });
       truthy($('.ayah-card.playing'), 'no ayah is highlighted');
     },
     async 'focus view follows, steps and changes speed'() {
       await openSurah(112);
-      if (!(await position()).playing) $('#btn-play').click();
+      if (!running()) $('#btn-play').click();
       await playing();
       await pause();
       $('#player-expand-btn').click();
