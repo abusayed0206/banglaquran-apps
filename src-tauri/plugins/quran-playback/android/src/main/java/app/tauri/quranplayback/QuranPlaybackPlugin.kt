@@ -2,11 +2,15 @@ package app.tauri.quranplayback
 
 import android.app.Activity
 import android.content.Intent
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import app.tauri.plugin.PluginManager
 
 @TauriPlugin
 class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
@@ -37,7 +41,8 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
         // (for example when the activity is paused during a lock-screen resume).
         // MediaSessionService promotes itself to the foreground once playback starts.
         try {
-            activity.startService(Intent(activity, QuranPlaybackService::class.java))
+            val context = activity.applicationContext
+            context.startService(Intent(context, QuranPlaybackService::class.java))
         } catch (error: Exception) {
             android.util.Log.w("QuranPlayback", "Playback service not started", error)
         }
@@ -61,6 +66,11 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun setSpeed(invoke: Invoke) = withPlayer(invoke) {
+        PlaybackController.setSpeed(invoke.parseArgs(SpeedArgs::class.java).speed)
+    }
+
+    @Command
     fun stop(invoke: Invoke) = withPlayer(invoke) {
         PlaybackController.stop()
     }
@@ -69,15 +79,24 @@ class QuranPlaybackPlugin(private val activity: Activity) : Plugin(activity) {
     fun getState(invoke: Invoke) = withPlayer(invoke) {}
 
     // Dark status/navigation bar icons for the light theme, light icons for the dark one.
+    // Returns the space the bars take, in CSS pixels: older WebViews do not report it to the page.
     @Command
     fun setSystemBars(invoke: Invoke) {
         val light = invoke.parseArgs(SystemBarsArgs::class.java).light
         activity.runOnUiThread {
-            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+            // The activity this plugin started with may have been replaced since.
+            val window = (PluginManager.activity ?: activity).window
+            WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light
             }
-            invoke.resolve()
+            val insets = ViewCompat.getRootWindowInsets(window.decorView)
+                ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val density = window.decorView.resources.displayMetrics.density
+            invoke.resolve(JSObject().apply {
+                put("top", (insets?.top ?: 0) / density.toDouble())
+                put("bottom", (insets?.bottom ?: 0) / density.toDouble())
+            })
         }
     }
 }

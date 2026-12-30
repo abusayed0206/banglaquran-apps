@@ -86,15 +86,8 @@ object PlaybackController {
         val sessionPlayer = object : ForwardingPlayer(exo) {
             override fun seekToNext() = seekToNextMediaItem()
             override fun seekToPrevious() = seekToPreviousMediaItem()
-            override fun seekToNextMediaItem() {
-                val next = groupStart(exo) + groupSize
-                if (next < exo.mediaItemCount) exo.seekToDefaultPosition(next)
-            }
-            override fun seekToPreviousMediaItem() {
-                if (exo.mediaItemCount > 0) {
-                    exo.seekToDefaultPosition((groupStart(exo) - groupSize).coerceAtLeast(0))
-                }
-            }
+            override fun seekToNextMediaItem() = step(exo, forward = true)
+            override fun seekToPreviousMediaItem() = step(exo, forward = false)
         }
         val sessionBuilder = MediaSession.Builder(ctx, sessionPlayer)
         ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { launchIntent ->
@@ -143,23 +136,50 @@ object PlaybackController {
         p.playWhenReady = args.autoPlay
         p.repeatMode = if (args.infiniteRepeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         p.volume = args.volume.coerceIn(0f, 1f)
+        setSpeed(args.speed)
         p.setMediaItems(items, args.startIndex, args.positionMs.coerceAtLeast(0))
         if (p.mediaItemCount == items.size) appendSurah(p)
         p.prepare()
         probeGroupDurations(p)
     }
 
-    private fun appendSurah(p: ExoPlayer) {
-        val args = settings ?: return
-        val surah = upcoming.removeFirstOrNull() ?: return
-        val firstAyah = if (args.showBismillah && surah.id != 9) 0 else 1
-        val items = (firstAyah..surah.ayahCount).flatMap { ayah ->
-            val clips = args.languages.map { language ->
-                item(surah.id, ayah, "${surah.name} · ${args.ayahLabel} $ayah", language)
-            }
-            List(args.repeat.coerceAtLeast(1)) { clips }.flatten()
+    /** Whether audio is playing or about to, so the process has to stay. */
+    val isActive: Boolean
+        get() = player?.let {
+            it.playWhenReady && it.mediaItemCount > 0 &&
+                (it.playbackState == Player.STATE_READY || it.playbackState == Player.STATE_BUFFERING)
+        } ?: false
+
+    /** Moves a whole ayah, like the buttons in the app. */
+    private fun step(p: ExoPlayer, forward: Boolean) {
+        val index = PlaybackQueue.neighbour(p.mediaItemCount, p.currentMediaItemIndex, forward) {
+            p.getMediaItemAt(it).mediaId
         }
-        p.addMediaItems(items)
+        if (index != null) {
+            p.seekToDefaultPosition(index)
+            return
+        }
+        // Without auto-advance only the current ayah is queued.
+        val surah = settings?.surah ?: return
+        val (id, ayah) = PlaybackQueue.ayahOf(p.currentMediaItem?.mediaId ?: return).split(':').map { it.toInt() }
+        val target = if (forward) ayah + 1 else ayah - 1
+        if (id != surah.id || target !in firstAyah(id)..surah.ayahCount) return
+        p.setMediaItems(ayahItems(surah, target))
+        p.prepare()
+        probeGroupDurations(p)
+    }
+
+    private fun firstAyah(surah: Int) = if (settings?.showBismillah == true && surah != 9) 0 else 1
+
+    private fun ayahItems(surah: SurahArg, ayah: Int): List<MediaItem> {
+        val args = settings ?: return emptyList()
+        val clips = args.languages.map { item(surah.id, ayah, "${surah.name} · ${args.ayahLabel} $ayah", it) }
+        return List(args.repeat.coerceAtLeast(1)) { clips }.flatten()
+    }
+
+    private fun appendSurah(p: ExoPlayer) {
+        val surah = upcoming.removeFirstOrNull() ?: return
+        p.addMediaItems((firstAyah(surah.id)..surah.ayahCount).flatMap { ayahItems(surah, it) })
     }
 
     private fun item(surah: Int, ayah: Int, title: String, language: String): MediaItem {
@@ -259,6 +279,7 @@ object PlaybackController {
         }
     }
     fun setVolume(volume: Float) { player?.volume = volume.coerceIn(0f, 1f) }
+    fun setSpeed(speed: Float) { player?.setPlaybackSpeed(speed.coerceIn(0.5f, 2f)) }
     fun stop() {
         upcoming.clear()
         clearDurationProbes()

@@ -40,4 +40,6 @@ dependencies {
     // Already in the app via appcompat; declared so the plugin can use WindowCompat.
     implementation("androidx.core:core:1.13.1")
     implementation(project(":tauri-android"))
+
+    testImplementation("junit:junit:4.13.2")
 }

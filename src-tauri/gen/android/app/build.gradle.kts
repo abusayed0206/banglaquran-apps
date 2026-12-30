@@ -81,6 +81,10 @@ extensions.configure<ApplicationExtension> {
     dependenciesInfo {
         includeInApk = false
     }
+    // F-Droid asks for compressed native libraries, which makes the APK smaller to download.
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
     buildFeatures {
         buildConfig = true
     }

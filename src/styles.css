@@ -5,86 +5,66 @@
 @import "./components.css";
 @import "./surah.css";
 
+/* Noto Serif Bengali and Noto Naskh Arabic, bundled so the app never needs the network for text */
 @font-face {
-  font-family: 'BCC Purno Black';
-  src: url('/fonts/bcc-purno-black.woff2') format('woff2');
-  font-weight: 900;
-  font-style: normal;
-  font-display: block; /* Direct load, no fallback flash */
+  font-family: 'Noto Serif Bengali';
+  src: url('/fonts/noto-serif-bengali-bengali.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC;
 }
-
-@theme {
-  --color-gold: #C9A227;
-  --color-gold-light: #E8BF3C;
-  --color-gold-dim: rgba(201, 162, 39, 0.15);
-  --color-gold-dark: #8B6E1A;
-  
-  --color-bg: #08091A;
-  --color-bg-2: #0D1226;
-  --color-surface: #111827;
-  --color-surface-2: #1a2234;
-  --color-surface-3: #1f2d45;
-  --color-border: rgba(255, 255, 255, 0.06);
-  --color-border-gold: rgba(201, 162, 39, 0.2);
-
-  --font-sans: 'BCC Purno Black', sans-serif;
-  --font-bengali: 'BCC Purno Black', sans-serif;
-  --font-arabic: 'Noto Naskh Arabic', 'Amiri', serif;
+@font-face {
+  font-family: 'Noto Serif Bengali';
+  src: url('/fonts/noto-serif-bengali-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  src: url('/fonts/noto-naskh-arabic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
 }
 
 /* ---------- Design Tokens ---------- */
 :root {
-  /* Colors : Dark theme (default) */
-  --color-bg:           #08091A;
-  --color-bg-2:         #0D1226;
-  --color-surface:      #111827;
-  --color-surface-2:    #1a2234;
-  --color-surface-3:    #1f2d45;
-  --color-border:       rgba(255, 255, 255, 0.06);
-  --color-border-gold:  rgba(201, 162, 39, 0.2);
+  /* Night lamp (default): dusk blue with a soft gold, calm for long reading */
+  --color-bg:           #121722;
+  --color-surface:      #1C2230;
+  --color-surface-2:    #222A3A;
+  --color-surface-3:    #2C3446;
+  --color-border:       rgba(174, 183, 199, 0.14);
+  --color-border-gold:  rgba(200, 168, 107, 0.3);
 
-  --color-gold:         #C9A227;
-  --color-gold-light:   #E8BF3C;
-  --color-gold-dim:     rgba(201, 162, 39, 0.15);
-  --color-gold-dark:    #8B6E1A;
+  --color-gold:         #C8A86B;
+  --color-gold-light:   #D9BE88;
+  --color-gold-dim:     rgba(200, 168, 107, 0.12);
+  --color-gold-dark:    #9C8350;
+  --color-on-gold:      #161C28;
 
-  --color-green:        #2D6A4F;
-  --color-green-light:  #40916C;
-  --color-green-dim:    rgba(45, 106, 79, 0.2);
+  --color-text:         #D9DEE8;
+  --color-text-muted:   #AEB7C7;
+  --color-text-dimmed:  #7E889C;
 
-  --color-text:         #E8EAF0;
-  --color-text-muted:   #8B92A5;
-  --color-text-dimmed:  #3D4558;
+  --color-error:        #E58A7F;
+  --color-on-error:     #161C28;
+  --color-success:      #8DB8A2;
 
-  --color-error:        #EF4444;
-  --color-success:      #10B981;
-
-  /* Glass effects */
-  --glass-bg:           rgba(13, 18, 38, 0.72);
-  --glass-bg-strong:    rgba(8, 9, 26, 0.85);
-  --glass-border:       rgba(201, 162, 39, 0.12);
-  --glass-blur:         20px;
-
-  /* Shadows */
-  --shadow-sm:    0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md:    0 8px 32px rgba(0, 0, 0, 0.4);
-  --shadow-lg:    0 20px 60px rgba(0, 0, 0, 0.55);
-  --shadow-glow:  0 0 40px rgba(201, 162, 39, 0.08);
-  --shadow-gold:  0 0 20px rgba(201, 162, 39, 0.25);
+  --shadow-lg:    0 8px 24px rgba(0, 0, 0, 0.3);
 
   /* Border radius */
-  --radius-sm:    16px;
-  --radius:       16px;
-  --radius-lg:    16px;
-  --radius-xl:    16px;
-  --radius-2xl:   16px;
+  --radius-sm:    8px;
+  --radius:       10px;
+  --radius-lg:    14px;
+  --radius-xl:    18px;
   --radius-full:  9999px;
 
   /* Typography */
-  --font-bengali: 'BCC Purno Black', sans-serif;
-  --font-bengali-body: 'BCC Purno Black', sans-serif;
+  --font-bengali: 'Noto Serif Bengali', serif;
   --font-arabic:  'Noto Naskh Arabic', 'Amiri', serif;
-  --font-ui:      'BCC Purno Black', sans-serif;
+  --font-ui:      'Noto Serif Bengali', serif;
 
   /* Spacing */
   --space-1:  0.25rem;
@@ -102,40 +82,45 @@
   --ease:       cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out:   cubic-bezier(0, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --duration-fast: 150ms;
-  --duration:      250ms;
-  --duration-slow: 400ms;
+  --duration-fast: 120ms;
+  --duration:      180ms;
+  --duration-slow: 260ms;
 
-  /* Layout */
-  --header-h:   64px;
-  --header-gap: var(--space-4);
-  --header-bottom: calc(env(safe-area-inset-top, 0px) + var(--header-gap) + var(--header-h));
+  /* Layout. Older Android WebViews report no safe area; main.ts sets --bar-* there */
+  --safe-top:    max(env(safe-area-inset-top, 0px), var(--bar-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--bar-bottom, 0px));
+  --header-h:   60px;
+  --header-bottom: calc(var(--safe-top) + var(--header-h));
   --player-h:   80px;
-  --max-w:      1280px;
+  --max-w:      1120px;
   --sidebar-w:  320px;
+  --reading-w:  760px;
 }
 
-/* Light theme overrides */
+/* Day lamp: the same calm, for daylight */
 [data-theme="light"] {
-  --color-bg:           #F5F0E8;
-  --color-bg-2:         #EDE8DE;
-  --color-surface:      #FFFFFF;
-  --color-surface-2:    #F9F5ED;
-  --color-surface-3:    #F0EBE0;
-  --color-border:       rgba(0, 0, 0, 0.08);
-  --color-border-gold:  rgba(139, 110, 26, 0.25);
-  --color-gold:         #8B6E1A;
-  --color-gold-light:   #A07F1E;
-  --color-gold-dim:     rgba(139, 110, 26, 0.12);
-  --color-text:         #1A1A2E;
-  --color-text-muted:   #5A6070;
-  --color-text-dimmed:  #9BA3B5;
-  --glass-bg:           rgba(255, 248, 235, 0.75);
-  --glass-bg-strong:    rgba(255, 252, 245, 0.9);
-  --glass-border:       rgba(139, 110, 26, 0.18);
-  --shadow-md:          0 8px 32px rgba(0, 0, 0, 0.12);
-  --shadow-lg:          0 20px 60px rgba(0, 0, 0, 0.18);
-  --shadow-glow:        0 0 40px rgba(139, 110, 26, 0.08);
+  --color-bg:           #EEF0F4;
+  --color-surface:      #F8F9FB;
+  --color-surface-2:    #F1F3F7;
+  --color-surface-3:    #E2E6EC;
+  --color-border:       rgba(31, 37, 51, 0.12);
+  --color-border-gold:  rgba(138, 107, 46, 0.32);
+  --color-gold:         #8A6B2E;
+  --color-gold-light:   #7A5E27;
+  --color-gold-dim:     rgba(138, 107, 46, 0.1);
+  --color-gold-dark:    #8A6B2E;
+  --color-on-gold:      #FFFFFF;
+  --color-text:         #1F2533;
+  --color-text-muted:   #4E586A;
+  --color-text-dimmed:  #7A8394;
+  --color-error:        #A8443A;
+  --color-on-error:     #FFFFFF;
+  --color-success:      #3F6E58;
+  --shadow-lg:          0 8px 24px rgba(31, 37, 51, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* ---------- Base Reset ---------- */
@@ -202,28 +187,11 @@ a:focus-visible {
 /* ---------- Images ---------- */
 img, svg { display: block; max-width: 100%; }
 
-/* ---------- Glassmorphism Utilities ---------- */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
+/* ---------- Surfaces: plain and calm, no blur or glow ---------- */
+.glass,
 .glass-strong {
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(32px) saturate(200%);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.glass-gold {
-  background: var(--color-gold-dim);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--color-border-gold);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
 /* ---------- Layout Utilities ---------- */
@@ -296,11 +264,6 @@ img, svg { display: block; max-width: 100%; }
   50%       { opacity: 0.5; }
 }
 
-@keyframes goldPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0); }
-  50%       { box-shadow: 0 0 0 8px rgba(201, 162, 39, 0.12); }
-}
-
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50%       { transform: translateY(-8px); }
@@ -322,21 +285,6 @@ img, svg { display: block; max-width: 100%; }
 .stagger > *:nth-child(4)  { animation-delay: 120ms; }
 .stagger > *:nth-child(5)  { animation-delay: 160ms; }
 .stagger > *:nth-child(6)  { animation-delay: 200ms; }
-
-/* ---------- Badge ---------- */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.badge-gold  { background: var(--color-gold-dim); color: var(--color-gold-light); border: 1px solid var(--color-border-gold); }
-.badge-green { background: var(--color-green-dim); color: var(--color-green-light); border: 1px solid rgba(64, 145, 108, 0.3); }
 
 /* ---------- Button Base ---------- */
 .btn {
@@ -365,15 +313,10 @@ img, svg { display: block; max-width: 100%; }
 
 .btn-gold {
   background: var(--color-gold);
-  color: #000;
-  box-shadow: 0 4px 20px rgba(201, 162, 39, 0.3);
+  color: var(--color-on-gold);
 }
 @media (hover: hover) {
-  .btn-gold:hover {
-    background: var(--color-gold-light);
-    box-shadow: 0 6px 28px rgba(201, 162, 39, 0.45);
-    transform: translateY(-1px);
-  }
+  .btn-gold:hover { background: var(--color-gold-light); }
 }
 
 .btn-ghost {
@@ -490,13 +433,9 @@ nav,
 }
 .input::placeholder { color: var(--color-text-muted); }
 
-@media (max-width: 640px) {
-  :root { --header-gap: var(--space-2); }
-}
-
 /* Phones in landscape: slim bars leave room for a whole ayah */
 @media (max-height: 500px) {
-  :root { --header-gap: var(--space-1); --header-h: 48px; --player-h: 56px; }
+  :root { --header-h: 48px; --player-h: 56px; }
 }
 
 #app-content {
@@ -562,13 +501,17 @@ input[type="range"]::-webkit-slider-thumb {
 
 .toast {
   position: fixed;
-  bottom: var(--space-6);
+  bottom: calc(var(--player-h) + var(--safe-bottom) + var(--space-4));
   left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  text-align: center;
+  pointer-events: none;
   transform: translateX(-50%) translateY(20px);
   background: var(--color-surface);
   color: var(--color-text);
   padding: var(--space-3) var(--space-6);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
   font-size: 0.95rem;
   opacity: 0;
@@ -588,7 +531,7 @@ input[type="range"]::-webkit-slider-thumb {
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
   border: 1px solid var(--color-border);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
@@ -599,16 +542,14 @@ input[type="range"]::-webkit-slider-thumb {
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease,
-    transform 0.2s ease,
     opacity var(--duration-fast) var(--ease);
 }
 
 @media (hover: hover) {
   .dev-link:hover {
-    background: rgba(201, 162, 39, 0.1);
+    background: var(--color-gold-dim);
     border-color: var(--color-border-gold);
     color: var(--color-gold);
-    transform: translateY(-2px);
   }
 }
 
@@ -625,12 +566,6 @@ input[type="range"]::-webkit-slider-thumb {
   padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0,0,0,0);
   white-space: nowrap; border: 0;
-}
-
-/* ---------- Geometric Pattern (SVG background) ---------- */
-.islamic-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='rgba(201,162,39,0.06)' stroke-width='0.5'%3E%3Cpolygon points='40,5 75,25 75,55 40,75 5,55 5,25'/%3E%3Cpolygon points='40,15 65,28 65,52 40,65 15,52 15,28'/%3E%3Cline x1='40' y1='5' x2='40' y2='75'/%3E%3Cline x1='5' y1='25' x2='75' y2='55'/%3E%3Cline x1='75' y1='25' x2='5' y2='55'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 80px 80px;
 }
 
 /* ---------- Page Transition ---------- */

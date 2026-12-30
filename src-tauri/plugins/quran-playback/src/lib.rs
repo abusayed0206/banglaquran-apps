@@ -17,6 +17,7 @@ async fn dispatch(
         "seek" => "seek",
         "state" => "getState",
         "volume" => "setVolume",
+        "speed" => "setSpeed",
         "stop" => "stop",
         "systemBars" => "setSystemBars",
         _ => return Err("Unknown playback command".into()),

@@ -1,129 +1,39 @@
-/* ─── Page layout ────────────────────────────────── */
-.surah-main {
-  min-height: 100vh;
-  padding-top: calc(var(--header-h) + var(--space-4) + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(var(--player-h) + var(--space-12) + env(safe-area-inset-bottom, 0px));
+/* ─── Reading column ─────────────────────────────── */
+.container.surah-body {
+  max-width: calc(var(--reading-w) + 2 * var(--space-6));
+  padding-block: 0 var(--space-6);
 }
 
-/* ─── Surah header band ──────────────────────────── */
-.surah-header-wrap {
-  position: sticky;
-  top: calc(var(--header-h) + var(--space-4) + env(safe-area-inset-top, 0px));
-  z-index: 30;
-  padding-block: var(--space-3);
-}
-
-.surah-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6);
-  border-radius: var(--radius-lg);
-}
-
-.surah-header-left,
-.surah-header-right { flex: 1; display: flex; flex-shrink: 0; min-width: max-content; }
-.surah-header-right { justify-content: flex-end; }
-
-.back-btn { font-size: 0.8rem; }
-
-/* Surah title block */
-.surah-title-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 3;
-}
-
-.surah-meta-row {
+.surah-hero {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  flex-wrap: wrap;
-  justify-content: center;
+  padding-block: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.surah-number-badge {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-gold-dim);
-  border: 1px solid var(--color-border-gold);
-  border-radius: 50%;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-gold);
-}
+.hero-titles { flex: 1; min-width: 0; }
 
-.surah-name-arabic {
-  font-family: var(--font-arabic);
-  font-size: 1.8rem;
-  color: var(--color-gold);
-  direction: rtl;
-  font-weight: 500;
-  margin: 0;
-}
-
-.surah-name-bengali {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.surah-name-english {
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.surah-meta-pills {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: center;
-}
-
-/* ─── Body ───────────────────────────────────────── */
-.surah-body {
-  padding-block: var(--space-6);
-}
-
-/* Surah header block */
-.surah-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-1);
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-  margin-bottom: var(--space-8);
+.hero-name {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-arabic {
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1.5;
+  font-weight: 400;
   color: var(--color-gold);
-}
-
-.hero-name {
-  font-size: 1.5rem;
-  font-weight: 700;
+  margin-inline-start: var(--space-2);
 }
 
 .hero-meta {
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
 }
 
-.surah-name-bengali,
-.surah-name-english,
-.surah-name-arabic,
-.hero-name,
-.hero-arabic,
 .settings-title,
 .setting-label,
 .exp-surah-name {
@@ -135,13 +45,12 @@
 }
 
 .hero-meta,
-.ayah-num-badge,
+.ayah-key,
 .surah-menu-num,
 .surah-menu-meta,
 .player-ayah-label,
 .exp-ayah-label,
 .exp-time,
-.artwork-num,
 .repeat-badge,
 #download-progress-text {
   font-variant-numeric: tabular-nums;
@@ -149,13 +58,13 @@
 
 .hero-actions {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-2);
   align-items: center;
-  margin-top: var(--space-3);
 }
 
 .hero-play {
-  padding: 0.5rem 1.5rem;
+  height: 44px;
+  padding: 0 var(--space-4);
   /* Fits the longest Play/Pause label in both languages so the width never jumps. */
   min-width: 8.5rem;
   justify-content: center;
@@ -170,24 +79,14 @@
   border: 1px solid var(--color-border);
 }
 
-/* The mini player sits above page content, so it must never read as glass */
-.audio-player {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
-}
+.surah-hero .btn-icon { width: 44px; height: 44px; flex: none; }
 
 @media (max-width: 640px) {
-  .surah-hero {
-    padding: var(--space-4);
-    border-radius: var(--radius-lg);
-    margin-bottom: var(--space-5);
-    gap: 0;
-  }
-  .hero-arabic { font-size: 1.85rem; line-height: 1.6; }
-  .hero-name { font-size: 1.15rem; }
-  .hero-meta { font-size: 0.78rem; }
-  .hero-actions { margin-top: var(--space-2); gap: var(--space-2); }
-  .hero-play { padding: 0.4rem 1.15rem; font-size: 0.85rem; }
+  .surah-hero { gap: var(--space-2); }
+  .hero-name { font-size: 1.1rem; }
+  .hero-arabic,
+  .hero-play #header-play-text { display: none; }
+  .hero-play { width: 44px; min-width: 0; padding: 0; }
 }
 
 /* Loading skeleton */
@@ -229,21 +128,11 @@
   font-family: var(--font-bengali);
 }
 
-/* ─── Ayah Card ──────────────────────────────────── */
-.ayah-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
+/* ─── Ayahs: divided by a line, not boxed ────────── */
 .ayah-card {
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-}
-
-.ayah-card.glass {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  transition: opacity var(--duration-slow) var(--ease);
 }
 
 @media (pointer: coarse) {
@@ -253,53 +142,26 @@
   }
 }
 
-.ayah-card.playing {
-  border-color: var(--color-border-gold);
-  box-shadow: var(--shadow-gold), var(--shadow-md);
-  background: rgba(201, 162, 39, 0.05);
-}
-
-.bismillah-card {
-  background: var(--color-gold-dim);
-  border-color: var(--color-border-gold);
-  text-align: center;
-}
+/* While reciting, the ayah being read stays bright and the rest step back */
+.ayah-list:has(.playing .is-playing) .ayah-card:not(.playing) { opacity: 0.5; }
+.ayah-list:has(.playing .is-playing) .ayah-card:not(.playing):is(:hover, :focus-within) { opacity: 0.85; }
 
 .ayah-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
-.ayah-num-badge {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-gold-dim);
-  border: 1px solid var(--color-border-gold);
-  border-radius: 50%;
-  font-size: 0.85rem;
-  font-weight: 700;
+.ayah-key {
+  font-size: 0.9rem;
   color: var(--color-gold);
 }
 
-.bismillah-badge {
-  width: auto;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  font-family: var(--font-arabic);
-  font-size: 1.1rem;
-}
-
-.ayah-actions {
-  display: flex;
-  gap: var(--space-2);
-}
+.ayah-card.playing .ayah-key { font-weight: 700; }
 
 .play-ayah-btn { color: var(--color-text-muted); }
+.ayah-card.playing .play-ayah-btn { color: var(--color-gold); border-color: var(--color-border-gold); }
 @media (hover: hover) {
   .play-ayah-btn:hover { color: var(--color-gold); background: var(--color-gold-dim); }
 }
@@ -308,45 +170,34 @@
 .ayah-images {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.ayah-img-wrap { display: flex; flex-direction: column; gap: var(--space-1); }
-
-.img-label {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  gap: var(--space-5);
 }
 
 .img-container {
   position: relative;
-  min-height: 60px;
+  min-height: 32px;
 }
 
 .img-skeleton {
   position: absolute;
   inset: 0;
   border-radius: 0;
-  min-height: 60px;
+  min-height: 32px;
   animation: none;
 }
 
 .ayah-img {
   max-width: 100%;
   height: auto;
-  max-height: 200px;
-  border-radius: 0;
   opacity: 0;
   transition: opacity var(--duration) var(--ease);
   display: block;
   margin: 0 auto;
 }
 
-[data-theme="dark"] .ayah-img {
-  filter: invert(1) hue-rotate(180deg) brightness(1.2);
+/* The text is a picture (black on transparent): soft warm white, not glaring white */
+[data-theme="dark"] :is(.ayah-img, .focus-ayah img) {
+  filter: invert(0.86) sepia(0.12);
 }
 
 .ayah-img.loaded {
@@ -365,8 +216,6 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-4) var(--space-6);
-  border-radius: var(--radius-lg);
   margin-top: var(--space-8);
   gap: var(--space-4);
 }
@@ -412,7 +261,6 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
   z-index: 60;
   opacity: 0;
   pointer-events: none;
@@ -434,7 +282,7 @@
   transform: translateX(100%);
   transition: transform var(--duration-slow) var(--ease-out);
   overflow: hidden;
-  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  padding-block: var(--safe-top) var(--safe-bottom);
 }
 
 .settings-panel.open {
@@ -551,7 +399,7 @@
 }
 .surah-menu-item.active .surah-menu-num {
   background: var(--color-gold);
-  color: #000;
+  color: var(--color-on-gold);
 }
 
 .surah-menu-info {
@@ -710,7 +558,7 @@
   top: 1.5px;
   width: 4px;
   height: 9px;
-  border: solid #14110a;
+  border: solid var(--color-on-gold);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -781,56 +629,36 @@
   min-width: 28px;
 }
 
+/* ─── Mini player: a plain bar along the bottom edge ─ */
 .audio-player {
   position: fixed;
-  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  left: var(--space-4);
-  right: var(--space-4);
-  max-width: var(--max-w);
-  margin-inline: auto;
+  inset: auto 0 0;
   z-index: 55;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-gold);
-  border-radius: var(--radius-2xl);
-  animation: slideUp var(--duration-slow) var(--ease-out);
+  border-top: 1px solid var(--color-border);
+  padding-bottom: var(--safe-bottom);
 }
 
-@media (max-width: 640px) {
-  .audio-player {
-    bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-    left: var(--space-2);
-    right: var(--space-2);
-    border-radius: var(--radius-xl);
-  }
-}
-
+/* A thin line on the top edge, inside a taller strip that is easy to tap */
 .player-progress-wrap {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
+  inset: -9px 0 auto;
+  height: 18px;
+  padding-top: 8px;
   cursor: pointer;
-  background: transparent;
-  padding: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  z-index: 1;
 }
 
 .player-progress-track {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  position: relative;
+  height: 3px;
+  background: var(--color-surface-3);
 }
 
 .player-progress-fill {
-  height: 3px;
+  height: 100%;
   background: var(--color-gold);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.5s linear;
-  border-radius: 0;
 }
 
 .player-inner {
@@ -839,18 +667,9 @@
   align-items: center;
   gap: var(--space-4);
   padding-block: var(--space-3);
-  position: relative;
-  z-index: 2;
-  pointer-events: none; /* Let clicks fall through to the background progress wrap */
 }
 
-/* Re-enable clicks for interactive elements inside the player */
-.player-artwork-btn,
-.player-info,
-.ctrl-btn,
-.volume-slider {
-  pointer-events: auto;
-}
+.container.player-inner { max-width: calc(var(--reading-w) + 2 * var(--space-6)); }
 
 /* Artwork */
 .player-artwork-btn {
@@ -870,28 +689,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  overflow: hidden;
+  color: var(--color-gold);
   transition: border-color var(--duration) var(--ease), opacity var(--duration-fast) var(--ease);
 }
 
 @media (hover: hover) {
   .player-artwork:hover { border-color: var(--color-gold); }
-}
-
-.artwork-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(201,162,39,0.15) 0%, transparent 70%);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.artwork-num {
-  position: relative;
-  z-index: 1;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-gold);
 }
 
 /* Info */
@@ -966,8 +769,7 @@
 @media (hover: hover) {
   .ctrl-play:hover {
     background: var(--color-gold);
-    color: #000;
-    box-shadow: var(--shadow-gold);
+    color: var(--color-on-gold);
   }
 }
 
@@ -980,7 +782,7 @@
   top: 2px;
   right: 2px;
   background: var(--color-gold);
-  color: #000;
+  color: var(--color-on-gold);
   font-size: 0.6rem;
   font-weight: 700;
   width: 14px;
@@ -1010,147 +812,95 @@
   accent-color: var(--color-gold);
 }
 
-.speed-display {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  cursor: default;
-  white-space: nowrap;
-}
-
-/* ─── Expanded (Full-screen mobile) Player ──────── */
+/* ─── Focus view (full-screen player) ────────────────
+   Title on top, the ayah in the middle, one row of controls below. */
 .player-expanded {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transform: translateY(100%);
-  transition: transform 0.45s var(--ease-out);
-  overflow: hidden;
+  visibility: hidden;
+  transition: transform var(--duration-slow) var(--ease-out), visibility var(--duration-slow);
   background: var(--color-bg);
-  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  padding: var(--safe-top) env(safe-area-inset-right, 0px) var(--safe-bottom) env(safe-area-inset-left, 0px);
 }
 
 .player-expanded.open {
   transform: translateY(0);
-}
-
-.expanded-bg {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, var(--color-bg), var(--color-surface));
-}
-
-.expanded-close {
-  position: absolute;
-  top: max(var(--space-5), env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  z-index: 2;
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease),
-    opacity var(--duration-fast) var(--ease);
-}
-@media (hover: hover) {
-  .expanded-close:hover { color: var(--color-text); background: var(--color-surface-3); }
+  visibility: visible;
 }
 
 .expanded-inner {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-16) var(--space-8) var(--space-8);
+  gap: var(--space-3);
+  height: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-5);
+}
+
+/* The empty third column keeps the title centred */
+.focus-top {
   width: 100%;
-  max-width: 420px;
-}
-
-/* Expanded artwork */
-.expanded-artwork {
-  position: relative;
-  width: 220px;
-  height: 220px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-3);
 }
+.focus-top .btn-icon { width: 44px; height: 44px; }
 
-.exp-artwork-glow {
-  position: absolute;
-  inset: -20px;
-  background: radial-gradient(circle, rgba(201,162,39,0.2) 0%, transparent 70%);
-  animation: pulse 3s ease-in-out infinite;
-}
-
-.exp-artwork-ring1,
-.exp-artwork-ring2 {
-  position: absolute;
-  border: 1px solid rgba(201,162,39,0.2);
-  border-radius: 50%;
-  animation: geometricRotate 20s linear infinite;
-}
-
-.exp-artwork-ring1 { inset: 0; }
-.exp-artwork-ring2 { inset: 15px; animation-duration: 30s; animation-direction: reverse; }
-
-.exp-artwork-num {
-  position: relative;
-  z-index: 1;
-  font-size: 5rem;
-  font-weight: 700;
-  color: var(--color-gold);
-  line-height: 1;
-  text-shadow: 0 0 40px rgba(201,162,39,0.4);
-}
-
-.exp-artwork-name {
-  position: absolute;
-  bottom: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  font-size: 0.8rem;
-  color: var(--color-gold);
-  white-space: nowrap;
-  background: var(--color-bg);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border-gold);
-}
-
-/* Expanded info */
-.expanded-info {
-  text-align: center;
-}
+.expanded-info { text-align: center; }
 
 .exp-surah-name {
-  font-size: 1.8rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 600;
   color: var(--color-text);
-  margin-bottom: var(--space-1);
 }
 
 .exp-ayah-label {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--color-text-muted);
+}
+
+.focus-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  overflow: hidden;
+}
+
+.focus-ayah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+/* Hidden until sized so it never jumps; a very long ayah scrolls inside the middle */
+.focus-ayah.current {
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.focus-ayah.current:not(.ready) { visibility: hidden; }
+.focus-ayah img { flex: none; height: auto; max-width: 100%; }
+.focus-ayah.side { flex: none; max-height: 8dvh; overflow: hidden; opacity: 0.28; }
+
+.focus-bottom {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* Expanded progress */
@@ -1172,7 +922,7 @@
 
 .exp-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-gold-dark), var(--color-gold));
+  background: var(--color-gold);
   border-radius: var(--radius-full);
   transform: scaleX(0);
   transform-origin: left;
@@ -1190,10 +940,14 @@
 .exp-controls {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  justify-content: space-between;
 }
 
 .exp-ctrl-btn {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -1203,7 +957,6 @@
     color var(--duration-fast) var(--ease),
     opacity var(--duration-fast) var(--ease);
   border-radius: 50%;
-  padding: var(--space-3);
 }
 
 @media (hover: hover) {
@@ -1211,26 +964,21 @@
 }
 
 .exp-ctrl-play {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   background: var(--color-gold);
-  color: #000;
-  box-shadow: var(--shadow-gold);
+  color: var(--color-on-gold);
 }
 
 @media (hover: hover) {
-  .exp-ctrl-play:hover { background: var(--color-gold-light); color: #000; }
+  .exp-ctrl-play:hover { background: var(--color-gold-light); color: var(--color-on-gold); }
 }
-.exp-ctrl-sm { padding: var(--space-2); }
 .exp-ctrl-btn.active { color: var(--color-gold); }
 
-.exp-secondary { display: flex; gap: var(--space-4); }
+.exp-speed { font-size: 0.95rem; }
 
 /* ─── Responsive ─────────────────────────────────── */
 @media (max-width: 640px) {
-  .surah-header {
-    padding: var(--space-3) var(--space-4);
-  }
   .player-inner {
     gap: var(--space-2);
     padding-inline: var(--space-3);
@@ -1240,13 +988,14 @@
   .player-controls { gap: var(--space-1); }
   .player-controls .ctrl-btn { min-width: 44px; min-height: 44px; }
   .ctrl-play { width: 44px; height: 44px; }
-  .surah-name-arabic { font-size: 1.1rem; }
+  .ayah-card { padding-block: var(--space-5); }
+  .exp-ctrl-btn { width: 44px; height: 44px; }
+  .exp-ctrl-play { width: 60px; height: 60px; }
   .surah-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     gap: var(--space-2);
-    padding: var(--space-2);
   }
   .nav-btn {
     min-width: 0;
@@ -1255,11 +1004,6 @@
     padding: var(--space-2);
   }
   .nav-btn-info { min-width: 0; overflow-wrap: anywhere; }
-}
-
-/* Ensure footer is visible above the global media player */
-body.has-global-player .site-footer {
-  padding-bottom: calc(var(--player-h) + var(--space-4));
 }
 
 .settings-head .btn-icon {
@@ -1279,10 +1023,13 @@ body.has-global-player .site-footer {
 
 /* Phones in landscape */
 @media (max-height: 500px) {
-  .audio-player { bottom: calc(var(--space-1) + env(safe-area-inset-bottom, 0px)); }
   .player-inner { padding-block: var(--space-1); }
   .player-artwork { width: 40px; height: 40px; }
   .ctrl-play { width: 44px; height: 44px; }
   .ayah-card { padding-block: var(--space-2); }
   .ayah-header { margin-bottom: 0; }
+  .expanded-inner { padding-block: var(--space-2); gap: var(--space-1); }
+  .focus-ayah.side { display: none; }
+  .focus-bottom { gap: 0; }
+  .exp-ctrl-play { width: 48px; height: 48px; }
 }

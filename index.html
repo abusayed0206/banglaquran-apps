@@ -9,7 +9,7 @@
 <body>
 
   <!-- ================= APP TOPBAR (page aware) ================= -->
-  <header class="site-header glass-strong" id="site-header" role="banner" data-page="home">
+  <header class="site-header" id="site-header" role="banner" data-page="home">
     <div class="header-inner">
 
       <!-- Start slot: hamburger on home, back arrow everywhere else -->
@@ -106,7 +106,7 @@
     <div id="screen-home" class="screen active">
       <section class="surahs-section" id="surahs">
         <div class="container">
-          <div class="toolbar glass" role="search">
+          <div class="toolbar" role="search">
             <div class="search-wrap">
               <input type="search" class="input search-input" id="surah-search" placeholder="সূরা নাম বা নম্বর দিয়ে খুঁজুন..." />
             </div>
@@ -135,10 +135,21 @@
            <span id="download-progress-text">ডাউনলোড শুরু হচ্ছে...</span>
         </div>
 
-        <div class="surah-hero glass-strong">
-          <h1 id="detail-arabic" class="font-arabic hero-arabic"></h1>
-          <h2 id="detail-bengali" class="font-bengali hero-name"></h2>
-          <p id="detail-meta" class="hero-meta"></p>
+        <div class="surah-hero">
+          <button class="btn btn-icon btn-ghost hero-icon" id="surah-list-trigger" aria-label="সূরা নির্বাচন করুন">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </button>
+          <div class="hero-titles">
+            <h1 class="hero-name"><span id="detail-bengali"></span> <span id="detail-arabic" class="font-arabic hero-arabic" lang="ar"></span></h1>
+            <p id="detail-meta" class="hero-meta"></p>
+          </div>
           <div class="hero-actions">
             <button class="btn btn-gold hero-play" id="header-play-btn">
               <span class="play-icons" aria-hidden="true">
@@ -147,16 +158,6 @@
                 <svg class="icon-loading" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
               </span>
               <span id="header-play-text">প্লে করুন</span>
-            </button>
-            <button class="btn btn-icon btn-ghost hero-icon" id="surah-list-trigger" aria-label="সূরা নির্বাচন করুন">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6"></line>
-                <line x1="8" y1="12" x2="21" y2="12"></line>
-                <line x1="8" y1="18" x2="21" y2="18"></line>
-                <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                <line x1="3" y1="18" x2="3.01" y2="18"></line>
-              </svg>
             </button>
             <button class="btn btn-icon btn-ghost hero-dl" id="topbar-download" aria-label="অফলাইনের জন্য ডাউনলোড">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -181,12 +182,12 @@
           <button class="btn btn-gold" id="retry-btn">আবার চেষ্টা করুন</button>
         </div>
 
-        <div id="ayah-list" class="flex flex-col gap-6" hidden>
+        <div id="ayah-list" class="ayah-list" hidden>
           <!-- Ayahs populated by main.ts -->
         </div>
 
         <!-- Surah navigation -->
-        <nav class="surah-nav glass" aria-label="সূরা নেভিগেশন" style="margin-top: var(--space-8);">
+        <nav class="surah-nav" aria-label="সূরা নেভিগেশন" style="margin-top: var(--space-8);">
           <a href="#" class="nav-btn" id="prev-surah-btn" style="visibility: hidden;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             <div class="nav-btn-info">
@@ -352,7 +353,7 @@
     </div>
     <div class="player-inner container">
       <button class="player-artwork-btn" id="player-expand-btn">
-        <div class="player-artwork"><span class="artwork-num font-bengali" id="player-surah-num">-</span></div>
+        <div class="player-artwork"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></div>
       </button>
       <div class="player-info" id="player-info">
         <span class="player-surah-name font-bengali" id="player-surah-name">-</span>
@@ -396,61 +397,65 @@
     <audio id="quran-audio" preload="none" aria-hidden="true"></audio>
   </div>
 
-  <!-- ================= EXPANDED AUDIO PLAYER (Mobile) ================= -->
-  <div class="player-expanded" id="player-expanded" role="dialog" aria-hidden="true" inert>
-    <div class="expanded-bg" id="expanded-bg"></div>
-    <button class="expanded-close" id="expanded-close">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
-    </button>
+  <!-- ================= FOCUS VIEW (full-screen player) ================= -->
+  <div class="player-expanded" id="player-expanded" role="dialog" aria-modal="true" aria-hidden="true" inert>
     <div class="expanded-inner">
-      <div class="expanded-artwork">
-        <span class="exp-artwork-num font-bengali" id="exp-surah-num">-</span>
-      </div>
-      <div class="expanded-info">
-        <div class="exp-surah-name font-bengali" id="exp-surah-name">-</div>
-        <div class="exp-ayah-label" id="exp-ayah-label">আয়াত -</div>
-      </div>
-      <div class="exp-progress">
-        <div class="exp-progress-track" id="exp-progress-track">
-          <div class="exp-progress-fill" id="exp-progress-fill"></div>
-        </div>
-        <div class="exp-time">
-          <span id="exp-time-cur">0:00</span>
-          <span id="exp-time-dur">0:00</span>
+      <div class="focus-top">
+        <button class="btn btn-icon btn-ghost" id="expanded-close">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="expanded-info">
+          <div class="exp-surah-name font-bengali" id="exp-surah-name">-</div>
+          <div class="exp-ayah-label" id="exp-ayah-label">আয়াত -</div>
         </div>
       </div>
-      <div class="exp-controls">
-        <button class="exp-ctrl-btn" id="exp-btn-prev"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-        <button class="exp-ctrl-btn exp-ctrl-play" id="exp-btn-play">
-          <span class="play-icons" aria-hidden="true">
-            <svg class="icon-play" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="icon-pause" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            <svg class="icon-loading" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-          </span>
-        </button>
-        <button class="exp-ctrl-btn" id="exp-btn-next"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
-      </div>
-      <div class="exp-secondary">
-        <button class="exp-ctrl-btn exp-ctrl-sm" id="exp-btn-repeat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
-        <button class="exp-ctrl-btn exp-ctrl-sm" id="exp-btn-mute">
-          <svg class="icon-vol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <svg class="icon-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        </button>
+      <!-- Current ayah in every chosen script, with its neighbours dimmed. Filled by main.ts -->
+      <div class="focus-stage" id="focus-stage"></div>
+      <div class="focus-bottom">
+        <div class="exp-progress">
+          <div class="exp-progress-track" id="exp-progress-track">
+            <div class="exp-progress-fill" id="exp-progress-fill"></div>
+          </div>
+          <div class="exp-time">
+            <span id="exp-time-cur">0:00</span>
+            <span id="exp-time-dur">0:00</span>
+          </div>
+        </div>
+        <div class="exp-controls">
+          <button class="exp-ctrl-btn" id="exp-btn-repeat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+          <button class="exp-ctrl-btn" id="exp-btn-prev"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+          <button class="exp-ctrl-btn exp-ctrl-play" id="exp-btn-play">
+            <span class="play-icons" aria-hidden="true">
+              <svg class="icon-play" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon-pause" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <svg class="icon-loading" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </span>
+          </button>
+          <button class="exp-ctrl-btn" id="exp-btn-next"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+          <button class="exp-ctrl-btn exp-speed" id="exp-btn-speed">1×</button>
+          <button class="exp-ctrl-btn" id="exp-btn-mute">
+            <svg class="icon-vol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <svg class="icon-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ================= DELETE CONFIRM MODAL ================= -->
-  <div class="modal-overlay" id="delete-modal-overlay" aria-hidden="true" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-    <div class="modal-content glass-strong" style="padding:2rem; border-radius:var(--radius); max-width:400px; text-align:center; box-shadow:var(--shadow-lg);">
-      <h3 class="font-bengali" style="margin-bottom:1rem; font-size:1.25rem;">ডাউনলোড মুছতে চান?</h3>
-      <p style="color:var(--color-text-muted); margin-bottom:1.5rem; font-size:0.95rem;">আপনি কি নিশ্চিত যে আপনি এই সূরার সমস্ত অফলাইন মিডিয়া মুছে ফেলতে চান?</p>
-      <div style="display:flex; gap:1rem; justify-content:center;">
+  <div class="modal-overlay" id="delete-modal-overlay" aria-hidden="true" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+    <div class="modal-content glass-strong" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc" style="padding:2rem; border-radius:var(--radius); max-width:400px; text-align:center; box-shadow:var(--shadow-lg);">
+      <h3 class="font-bengali" id="delete-title" style="margin-bottom:1rem; font-size:1.25rem;">ডাউনলোড মুছতে চান?</h3>
+      <p id="delete-desc" style="color:var(--color-text-muted); margin-bottom:1.5rem; font-size:0.95rem;">আপনি কি নিশ্চিত যে আপনি এই সূরার সমস্ত অফলাইন মিডিয়া মুছে ফেলতে চান?</p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:center;">
+        <button class="btn btn-gold" id="btn-resume-download">চালিয়ে যান</button>
         <button class="btn" id="btn-cancel-delete" style="background:var(--color-surface); color:var(--color-text);">বাতিল</button>
-        <button class="btn" id="btn-confirm-delete" style="background:var(--color-error); color:white; border-color:var(--color-error);">মুছে ফেলুন</button>
+        <button class="btn" id="btn-confirm-delete" style="background:var(--color-error); color:var(--color-on-error);">মুছে ফেলুন</button>
       </div>
     </div>
   </div>
+
+  <div class="toast" id="toast" role="status"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

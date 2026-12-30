@@ -22,8 +22,10 @@ class LoadArgs {
     var startIndex: Int = 0
     var positionMs: Long = 0
     var volume: Float = 1f
+    var speed: Float = 1f
     var infiniteRepeat: Boolean = false
     var autoPlay: Boolean = true
+    var surah: SurahArg = SurahArg()
     var followUp: List<SurahArg> = emptyList()
     var languages: List<String> = listOf("arabic")
     var showBismillah: Boolean = true
@@ -39,6 +41,11 @@ class SeekArgs {
 @InvokeArg
 class VolumeArgs {
     var volume: Float = 1f
+}
+
+@InvokeArg
+class SpeedArgs {
+    var speed: Float = 1f
 }
 
 @InvokeArg
