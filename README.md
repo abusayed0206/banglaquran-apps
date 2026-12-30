@@ -20,6 +20,12 @@ Hear the Quran and understand it in Bangla. After each ayah is recited in Arabic
 | Google Play | [Bangla Quran Audio](https://play.google.com/store/apps/details?id=dev.abusayed.quran) |
 | F-Droid | Coming soon |
 
+**Windows with winget** installs the Microsoft Store version:
+
+```powershell
+winget install 9N3GSZ7V18ZP --source msstore
+```
+
 **Linux:** needs Ubuntu 22.04, Debian 12, a current Fedora, or anything newer. The AppImage includes the audio plugins it needs; make it executable with `chmod +x` and run it.
 
 **macOS:** the app isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
