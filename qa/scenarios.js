@@ -28,7 +28,7 @@ window.scenarios = async function () {
     ? native().then((s) => ({ clip: s.trackId, time: s.clipPositionMs / 1000, playing: s.isPlaying }))
     : { clip: audio.src, time: audio.currentTime, playing: !audio.paused };
   const playing = () => until('sound', async () => { const p = await position(); return p.playing && p.time > 0.3 && p; }, 60000);
-  const goHome = async () => { await sleep(200); /* closing a panel finishes in the background */ $('#topbar-title').click(); await until('home', () => $('#screen-home').style.display !== 'none'); };
+  const goHome = async () => { await sleep(200); /* closing a panel finishes in the background */ $('#topbar-title').click(); await until('home', () => location.hash === '#/' && $('#screen-home').style.display !== 'none'); };
   const openSurah = async (id) => {
     await goHome();
     $(`.surah-card[data-surah-id="${id}"]`).click();
@@ -79,14 +79,12 @@ window.scenarios = async function () {
       equal($('#ayah-1 .ayah-key').textContent, '১১২:১', 'ayah key');
     },
     async 'both themes apply'() {
-      const before = getComputedStyle(document.body).backgroundColor;
+      const colour = () => getComputedStyle(document.body).backgroundColor;
+      const before = colour();
       $('#theme-toggle').click();
-      await sleep(400);
-      const other = getComputedStyle(document.body).backgroundColor;
+      await until('the light background', () => colour() === 'rgb(238, 240, 244)', 5000);
       $('#theme-toggle').click();
-      await sleep(400);
-      truthy(before !== other, 'the background did not change');
-      equal(getComputedStyle(document.body).backgroundColor, before, 'background after switching back');
+      await until('the dark background', () => colour() === before, 5000);
     },
     async 'ayah pictures load and fit'() {
       for (const id of [112, 114]) {
@@ -117,6 +115,14 @@ window.scenarios = async function () {
       await until('surah 113', () => location.hash === '#/surah/113' && $('.ayah-card'));
       history.back();
       await until('home', () => $('#screen-home').style.display !== 'none');
+    },
+    async 'the home page never stacks up in the history'() {
+      await goHome();
+      const entries = history.length;
+      for (const id of [112, 113, 114]) await openSurah(id);
+      await goHome();
+      truthy(history.length <= Math.max(entries, 2) + 1, `history grew from ${entries} to ${history.length}`);
+      equal(history.state.page, 'home', 'page');
     },
     async 'audio plays in every chosen language and moves on'() {
       await pause(); // the button would only pause a surah that is already playing

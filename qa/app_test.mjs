@@ -57,7 +57,7 @@ class Page {
     });
   }
   async run(expression) {
-    const { result, exceptionDetails } = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    const { result, exceptionDetails } = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   }
@@ -97,8 +97,13 @@ async function android(serial, offline) {
     const own = text.slice(text.indexOf(`package=${app}`));
     return { playing: /state=(PLAYING\(3\)|3[,}])/.test(own.split('\n').slice(0, 25).join('\n')), text: own.slice(0, 1500) };
   };
+  const home = async (page) => {
+    await page.run(`document.querySelector('#topbar-title').click()`);
+    await until('home', () => page.run(`location.hash === '#/' && document.querySelector('#screen-home').style.display !== 'none'`));
+  };
   const play = async (page, surah, ayah) => {
-    await page.run(`document.querySelector('#topbar-title').click(); document.querySelector('.surah-card[data-surah-id="${surah}"]').click()`);
+    await home(page);
+    await page.run(`document.querySelector('.surah-card[data-surah-id="${surah}"]').click()`);
     await until('the surah', () => page.run(`location.hash === '#/surah/${surah}' && !!document.querySelector('#ayah-${ayah}')`));
     await page.run(`document.querySelector('#ayah-${ayah} .play-ayah-btn').click()`);
     await until('sound', async () => { const s = await state(page); return s.isPlaying && s.trackId.startsWith(`${surah}:${ayah}:`); }, 60000);
@@ -119,7 +124,10 @@ async function android(serial, offline) {
 
   await test('media keys move a whole ayah, also back past the first one played', async () => {
     await play(page, 2, 3);
-    const at = async (ayah) => until(`ayah ${ayah}`, async () => (await state(page)).trackId?.startsWith(`2:${ayah}:`), 20000);
+    const bangla = (number) => String(number).replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[digit]);
+    // Both the player and the screen, which follows it a moment later
+    const at = (ayah) => until(`ayah ${ayah}`, async () => (await state(page)).trackId?.startsWith(`2:${ayah}:`)
+      && (await page.run(`document.querySelector('#player-ayah-label').textContent`)).includes(` ${bangla(ayah)} /`), 20000);
     shell('cmd media_session dispatch previous'); await at(2);
     shell('cmd media_session dispatch next'); await at(3);
     await page.run(`document.querySelector('input[name="repeat"][value="3"]').click()`);
@@ -133,8 +141,8 @@ async function android(serial, offline) {
   });
 
   await test('Back closes Settings on the home page and stays in the app', async () => {
-    await page.run(`document.querySelector('#topbar-title').click()`);
-    await page.send('Runtime.evaluate', { expression: `document.querySelector('#settings-trigger').click()`, userGesture: true });
+    await home(page);
+    await page.run(`document.querySelector('#settings-trigger').click()`);
     back();
     await until('Settings closed', () => page.run(`!document.querySelector('#settings-panel').classList.contains('open')`));
     if (!inFront()) throw new Error('the app left the screen');
@@ -143,8 +151,8 @@ async function android(serial, offline) {
   await test('leaving with Back keeps reciting', async () => {
     await play(page, 2, 10);
     const before = pid();
-    for (let i = 0; i < 6 && inFront(); i++) { back(); await sleep(1200); }
-    if (inFront()) throw new Error('Back never left the app');
+    for (let i = 0; i < 2; i++) { back(); await sleep(2000); } // surah to home, home to outside
+    if (inFront()) throw new Error('Back did not leave the app from the home page');
     await sleep(8000);
     if (pid() !== before) throw new Error('the process was replaced or ended');
     if (!session().playing) throw new Error(`not playing: ${session().text}`);

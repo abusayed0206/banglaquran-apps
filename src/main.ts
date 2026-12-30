@@ -276,13 +276,10 @@ async function init() {
   
   // Back to home
   topbarTitle.style.cursor = 'pointer';
-  topbarTitle.addEventListener('click', showHome);
-  navBack.addEventListener('click', () => {
-    if (history.state?.page && history.state.page !== 'home') history.back();
-    else showHome();
-  });
+  topbarTitle.addEventListener('click', goHome);
+  navBack.addEventListener('click', goHome);
   setupRouteHistory();
-  for (const [link, show] of [[navHomeSidebar, showHome], [navAbout, showAbout]] as const) {
+  for (const [link, show] of [[navHomeSidebar, goHome], [navAbout, showAbout]] as const) {
     link.addEventListener('click', (event) => {
       event.preventDefault();
       dismissPanels(show);
@@ -437,13 +434,12 @@ function hidePanels() {
 
 function syncRoute(page: 'home' | 'surah' | 'about', id?: number) {
   if (suppressRoute || panelEntry) return;
-  const current = history.state as { page?: string; id?: number } | null;
+  const current = history.state as { page?: string; id?: number; fromHome?: boolean } | null;
   if (current?.page === page && current?.id === id) return;
   const hash = page === 'home' ? '#/' : page === 'surah' ? `#/surah/${id}` : `#/${page}`;
-  // Moving between surahs (auto-advance, next/prev, list) replaces the entry so
-  // back always returns to the page the reader was opened from.
-  if (page === 'surah' && current?.page === 'surah') history.replaceState({ page, id }, '', hash);
-  else history.pushState({ page, id }, '', hash);
+  // Only leaving the home page adds an entry, so Back always returns there and then leaves the app.
+  if (current?.page === 'home') history.pushState({ page, id, fromHome: true }, '', hash);
+  else history.replaceState({ page, id, fromHome: page !== 'home' && current?.fromHome }, '', hash);
 }
 
 // Keeps the Android back gesture, the in-app back arrow and the web history
@@ -478,6 +474,12 @@ function setupRouteHistory() {
     else showHome();
     suppressRoute = false;
   });
+}
+
+// Goes back to the home page instead of opening another one on top.
+function goHome() {
+  if (history.state?.fromHome) history.back();
+  else showHome();
 }
 
 function showHome() {
