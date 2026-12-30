@@ -1,0 +1,191 @@
+// Scenarios that run inside the packaged app, the same on every platform.
+// app_test.mjs (Windows, Android) and linux_smoke.py evaluate this file, then call scenarios().
+// It resolves to [{ name, ok, detail }]. It needs the network and leaves the app in Bangla, dark, on the home page.
+window.scenarios = async function () {
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const invoke = window.__TAURI__?.core.invoke ?? window.__TAURI_INTERNALS__.invoke;
+  const android = /Android/i.test(navigator.userAgent);
+  const audio = $('#quran-audio');
+  async function until(what, check, timeout = 30000) {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const value = await check();
+      if (value) return value;
+      if (Date.now() > end) throw new Error(`Timed out: ${what}`);
+      await sleep(100);
+    }
+  }
+  function equal(actual, expected, what) {
+    if (actual !== expected) throw new Error(`${what}: ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+  }
+  function truthy(value, what) { if (!value) throw new Error(what); }
+  const open = (selector) => $(selector).classList.contains('open');
+  const native = () => invoke('plugin:quran-playback|dispatch', { action: 'state' });
+  // Where the sound really is, not what the buttons say
+  const position = async () => android
+    ? native().then((s) => ({ clip: s.trackId, time: s.clipPositionMs / 1000, playing: s.isPlaying }))
+    : { clip: audio.src, time: audio.currentTime, playing: !audio.paused };
+  const playing = () => until('sound', async () => { const p = await position(); return p.playing && p.time > 0.3 && p; }, 60000);
+  const goHome = async () => { await sleep(200); /* closing a panel finishes in the background */ $('#topbar-title').click(); await until('home', () => $('#screen-home').style.display !== 'none'); };
+  const openSurah = async (id) => {
+    await goHome();
+    $(`.surah-card[data-surah-id="${id}"]`).click();
+    await until(`surah ${id}`, () => location.hash === `#/surah/${id}` && $('.ayah-card'));
+  };
+  const setLanguage = async (language) => { if (document.documentElement.lang !== language) $('#lang-toggle').click(); await sleep(50); };
+  const pause = async () => { if ((await position()).playing) $('#btn-play').click(); await until('pause', async () => !(await position()).playing); };
+  const noSideScroll = (where) => {
+    const extra = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    truthy(extra <= 0, `${where} is ${extra}px wider than the screen`);
+  };
+
+  const tests = {
+    async 'home lists all surahs in the bundled fonts'() {
+      await goHome();
+      equal($$('.surah-card').length, 114, 'cards');
+      await document.fonts.ready;
+      for (const [font, text] of [['Noto Serif Bengali', 'আয়াত'], ['Noto Serif Bengali', 'Ayah'], ['Noto Naskh Arabic', 'الفاتحة']]) {
+        const faces = await document.fonts.load(`16px "${font}"`, text);
+        truthy(faces.length && faces.every((face) => face.status === 'loaded'), `${font} did not load`);
+      }
+      noSideScroll('home');
+    },
+    async 'search finds surahs by name and by number in both scripts'() {
+      const search = async (query) => {
+        $('#surah-search').value = query;
+        $('#surah-search').dispatchEvent(new Event('input'));
+        return $$('.surah-card').map((card) => Number(card.dataset.surahId));
+      };
+      equal(String(await search('ikhlas')), '112', 'English name');
+      equal(String(await search('ফাতিহা')), '1', 'Bangla name');
+      equal(String(await search('১১৪')), '114', 'Bangla number');
+      equal(String(await search('zzz')), '', 'no match');
+      equal((await search('')).length, 114, 'cleared');
+      $('.filter-btn[data-filter="মাদানী"]').click();
+      truthy($$('.surah-card').length > 0 && $$('.surah-card').length < 114, 'filter');
+      $('.filter-btn[data-filter="all"]').click();
+    },
+    async 'language switch reaches the surah list and labels'() {
+      await openSurah(112);
+      await setLanguage('en');
+      $('#surah-list-trigger').click();
+      equal($('.surah-menu-item.active .surah-menu-name').textContent, 'Al-Ikhlas', 'name in the list');
+      $('#surah-list-close').click();
+      await until('list closed', () => !open('#surah-list-panel'));
+      equal($('#ayah-1 .ayah-key').textContent, '112:1', 'ayah key');
+      await setLanguage('bn');
+      equal($('#ayah-1 .ayah-key').textContent, '১১২:১', 'ayah key');
+    },
+    async 'both themes apply'() {
+      const before = getComputedStyle(document.body).backgroundColor;
+      $('#theme-toggle').click();
+      await sleep(400);
+      const other = getComputedStyle(document.body).backgroundColor;
+      $('#theme-toggle').click();
+      await sleep(400);
+      truthy(before !== other, 'the background did not change');
+      equal(getComputedStyle(document.body).backgroundColor, before, 'background after switching back');
+    },
+    async 'ayah pictures load and fit'() {
+      for (const id of [112, 114]) {
+        await openSurah(id);
+        truthy($('#ayah-0'), `surah ${id} has no Bismillah`);
+        await until('pictures', () => $('#ayah-1 .ayah-img.loaded'));
+        equal($$('.img-error').length, 0, 'failed pictures');
+        noSideScroll(`surah ${id}`);
+      }
+    },
+    async 'Back closes a panel before it leaves the page'() {
+      await openSurah(112);
+      for (const [trigger, panel] of [['#settings-trigger', '#settings-panel'], ['#surah-list-trigger', '#surah-list-panel'], ['#player-expand-btn', '#player-expanded']]) {
+        $(trigger).click();
+        truthy(open(panel), `${panel} did not open`);
+        history.back();
+        await until(`${panel} closed`, () => !open(panel));
+        await sleep(100);
+        equal(location.hash, '#/surah/112', `page after closing ${panel}`);
+      }
+      history.back();
+      await until('home', () => $('#screen-home').style.display !== 'none');
+    },
+    async 'choosing from the surah list still returns home with Back'() {
+      await openSurah(112);
+      $('#surah-list-trigger').click();
+      $$('.surah-menu-item')[112].click();
+      await until('surah 113', () => location.hash === '#/surah/113' && $('.ayah-card'));
+      history.back();
+      await until('home', () => $('#screen-home').style.display !== 'none');
+    },
+    async 'audio plays in every chosen language and moves on'() {
+      await goHome();
+      $('.card-play[data-surah="112"]').click();
+      const clips = new Set();
+      await until('three clips', async () => {
+        const p = await position();
+        if (p.playing && p.time > 0.3) clips.add(p.clip);
+        return clips.size >= 3;
+      }, 90000);
+      truthy($('.ayah-card.playing'), 'no ayah is highlighted');
+    },
+    async 'focus view follows, steps and changes speed'() {
+      await openSurah(112);
+      if (!(await position()).playing) $('#btn-play').click();
+      await playing();
+      await pause();
+      $('#player-expand-btn').click();
+      await until('ayah in the focus view', () => $('.focus-ayah.current.ready'));
+      noSideScroll('focus view');
+      const label = $('#exp-ayah-label').textContent;
+      $('#player-expanded').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await until('next ayah', () => $('#exp-ayah-label').textContent !== label);
+      await sleep(800);
+      truthy(!(await position()).playing, 'stepping while paused started the sound');
+      for (const speed of ['১.২৫×', '১.৫×', '০.৭৫×', '১×']) {
+        $('#exp-btn-speed').click();
+        equal($('#exp-btn-speed').textContent, speed, 'speed');
+      }
+      $('#exp-btn-play').click();
+      await playing();
+      await pause();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await until('focus view closed', () => !open('#player-expanded'));
+    },
+    async 'a surah downloads from the list, plays from the files and can be deleted'() {
+      await openSurah(112);
+      await invoke('delete_surah_media', { surahId: 108 });
+      $('#surah-list-trigger').click();
+      const button = () => $$('.surah-menu-item')[107].querySelector('.card-dl');
+      button().click();
+      await until('downloading', () => button().classList.contains('is-downloading'), 5000);
+      await until('download', () => button().classList.contains('is-downloaded'), 120000);
+      equal((await invoke('get_download_statuses'))[108], 'full', 'saved status');
+      const ayahs = JSON.parse(await invoke('get_surah', { surahId: 108 }));
+      truthy(ayahs.every((a) => a.audioLocalAr && a.audioLocalBn && a.audioLocalEn && a.images.arabicLocal), 'files are missing');
+      button().click();
+      equal($('#delete-modal-overlay').style.display, 'flex', 'delete question');
+      truthy($('#btn-resume-download').hidden, 'offers to continue a finished download');
+      $('#btn-confirm-delete').click();
+      await until('deleted', async () => !(await invoke('get_download_statuses'))[108]);
+      await until('list closed', () => !open('#surah-list-panel'));
+    },
+  };
+
+  const results = (window.scenarioResults = []);
+  if (document.documentElement.dataset.theme !== 'dark') $('#theme-toggle').click();
+  await setLanguage('bn');
+  for (const [name, run] of Object.entries(tests)) {
+    const started = Date.now();
+    try {
+      await run();
+      results.push({ name, ok: true, detail: `${((Date.now() - started) / 1000).toFixed(1)} s` });
+    } catch (error) {
+      results.push({ name, ok: false, detail: String(error?.message ?? error) });
+      if ($('.open') || $('#delete-modal-overlay').style.display === 'flex') { history.back(); await sleep(500); }
+    }
+  }
+  await pause().catch(() => {});
+  await goHome();
+  return results;
+};

@@ -1,3 +1,27 @@
+# Tests
+
+Every pull request installs the real packages and uses them:
+
+| Platform | What runs |
+|---|---|
+| All | `cargo test`: downloads, saved status and the bundled surah data |
+| Windows | NSIS build installed and driven with `app_test.mjs`; Store package registered and started |
+| Linux | AppImage and `.deb` driven with `linux_smoke.py`; `.rpm` installed on Fedora |
+| macOS | `macos_smoke.sh` clicks through the app, because WKWebView cannot be automated |
+| Android | Kotlin unit tests, then `app_test.mjs` on two emulators |
+
+`scenarios.js` holds the steps that are the same everywhere: search, language, themes, pictures, Back,
+audio in each language, the focus view, speed and downloads. On Android `app_test.mjs` adds the system
+Back button, swiping the app away, media keys, the status bar, lost connection and crashes.
+
+To test a phone, connect it, install a debug APK and run:
+
+```bash
+node qa/app_test.mjs android            # add the serial number if several devices are connected
+```
+
+`offline` as the last argument also turns the network off for a moment. Use it on emulators only.
+
 # Exploratory Android QA
 
 `android_agent.py` drives the Android build on an emulator with screenshots: one

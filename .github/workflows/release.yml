@@ -20,15 +20,51 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      # The version comes from rust-toolchain.toml, the same as in the F-Droid build.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
       - run: npm ci
       - run: npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis
       - run: npm run tauri:windows:build -- --arch x64 --runner npm
+      - name: Install and use the NSIS build
+        run: |
+          $installer = Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter *.exe
+          Start-Process $installer.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Bangla Quran Audio" -Filter BanglaQuranAudio.exe
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --autoplay-policy=no-user-gesture-required'
+          $app = Start-Process $exe.FullName -PassThru
+          node qa/app_test.mjs windows 9222
+          $result = $LASTEXITCODE
+          Stop-Process $app -Force
+          exit $result
+      # The Store signs the package, so register its unpacked contents instead of installing it.
+      - name: Register and start the Store package
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f
+          Copy-Item (Get-ChildItem src-tauri/target/msix -Filter *.msixbundle).FullName bundle.zip
+          Expand-Archive bundle.zip bundle
+          Copy-Item (Get-ChildItem bundle -Filter *.msix | Select-Object -First 1).FullName app.zip
+          Expand-Archive app.zip msix-app
+          Remove-Item msix-app/AppxSignature.p7x -ErrorAction Ignore
+          Add-AppxPackage -Register msix-app/AppxManifest.xml
+          $package = Get-AppxPackage *BanglaQuranAudio*
+          $id = (Get-AppxPackageManifest $package).Package.Applications.Application.Id
+          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!$id"
+          Start-Sleep 15
+          $running = Get-Process BanglaQuranAudio -ErrorAction Stop
+          if ($running.Path -notlike "*msix-app*") { throw "Started $($running.Path)" }
+          $running | Stop-Process -Force
+          Remove-AppxPackage $package
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'pull_request'
+        if: '!cancelled()'
+        with:
+          name: windows-screenshot
+          path: windows.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request' && !cancelled()
         with:
           name: bangla-quran-windows
           path: |
